@@ -52,7 +52,7 @@ Mailpit (where password-reset mail lands) is on `http://127.0.0.1:8025`
 | `pnpm api:generate` / `api:check`        | Write `openapi.json` / fail on drift or unregistered routes    |
 | `pnpm design:check`                      | impeccable design detector                                     |
 | `pnpm ci:local`                          | Every gate in order + lockfile check (there is no GitHub CI)   |
-| `pnpm db:generate` / `db:migrate`        | New Drizzle SQL migration / apply migrations to `DATABASE_URL` |
+| `pnpm db:generate` / `db:migrate`        | New Drizzle SQL migration / apply migrations (direct URL only) |
 
 Every command reads `FACTORY_SLOT` (default 0) and exits non-zero on failure.
 
@@ -67,20 +67,30 @@ Neon is the production database only; dev, tests and e2e never touch it.
    - **Pooled** (host has `-pooler`): the app's `DATABASE_URL`.
    - **Direct** (no `-pooler`): used only to run migrations.
 
-### 2. Run the migrations against Neon
+### 2. Migrate BEFORE you promote a deploy
 
 Migrations are the committed SQL in `drizzle/`, the same ones local Postgres
-runs. Use the **direct** URL: pooled (PgBouncer, transaction mode) connections
-can break migrations.
+runs. Order matters: **run them against Neon first, then promote the new
+deploy**, never the other way round. New code that queries a column that does
+not exist yet fails on every request until the migration lands, and the
+previous deploy keeps serving while you migrate. It follows that every
+migration must stay compatible with the code that is still live (add columns
+and tables first; remove or rename in a later release, once no live code uses
+them).
+
+`pnpm db:migrate` reads `DATABASE_URL_UNPOOLED` first and falls back to
+`DATABASE_URL`. It **refuses a host containing `-pooler`**: pooled
+(PgBouncer, transaction mode) connections can break migrations without ever
+saying why. Use the direct string:
 
 ```bash
-DATABASE_URL="postgres://USER:PASSWORD@ep-xxxx.REGION.aws.neon.tech/DB?sslmode=require" \
-  pnpm db:migrate
+DATABASE_URL_UNPOOLED="postgres://USER:PASSWORD@ep-xxxx.REGION.aws.neon.tech/DB?sslmode=require"   pnpm db:migrate
 ```
 
-Re-run it after every deploy that adds a migration (or run it in a CI job
-before promoting). It is idempotent: applied migrations are skipped. Do not
-run `pnpm db:seed` against Neon (it refuses to).
+Sequence for each release: merge, run `pnpm db:migrate` against Neon, then let
+Vercel promote (or promote the built deployment by hand). It is idempotent:
+applied migrations are skipped. Do not run `pnpm db:seed` against Neon (it
+refuses to).
 
 ### 3. Vercel
 
