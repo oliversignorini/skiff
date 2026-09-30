@@ -1,5 +1,5 @@
-import { expect, request as playwrightRequest, test } from '@playwright/test'
-import { agentContext, apiSession, BASE_URL, createToken } from './helpers'
+import { request as playwrightRequest } from '@playwright/test'
+import { expect, test, agentContext, apiSession, BASE_URL, createToken } from './helpers'
 
 // @baseline: API only, no browser. An agent runs exactly this sequence against
 // a deployed instance: a user creates a token once, then the token does the rest.

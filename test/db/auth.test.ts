@@ -10,7 +10,7 @@ import {
   revokeAccessToken,
   revokeAllAccessTokens,
 } from '@/lib/tokens/service'
-import { closeTestDb, makeUser, testDb } from './helpers'
+import { closeTestDb, makeUser, randomIp, testDb } from './helpers'
 
 afterAll(closeTestDb)
 
@@ -30,7 +30,12 @@ function harness() {
     auth.handler(
       new Request(`${ORIGIN}/api/auth${path}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', origin: ORIGIN, ...headers },
+        headers: {
+          'content-type': 'application/json',
+          origin: ORIGIN,
+          'x-forwarded-for': randomIp(),
+          ...headers,
+        },
         body: JSON.stringify(body),
       })
     )

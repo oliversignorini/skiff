@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
-import { signOut } from '@/app/(auth)/actions'
 import { AppNav } from '@/app/(app)/nav'
-import { Button } from '@/components/ui/button'
+import { SignOutButton } from '@/app/(app)/sign-out-button'
 import { getAuthedServerUser, type AuthedUser } from '@/lib/auth/session'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -23,11 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="hidden text-sm text-muted-foreground md:inline" data-testid="user-email">
             {user.email}
           </span>
-          <form action={signOut}>
-            <Button type="submit" variant="outline" size="sm">
-              Sign out
-            </Button>
-          </form>
+          <SignOutButton />
         </div>
       </header>
       <main className="flex-1 p-4 pb-24 md:pb-6">{children}</main>

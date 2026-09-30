@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -78,6 +80,15 @@ export const verification = pgTable(
   },
   (t) => [index('verification_identifier_idx').on(t.identifier)]
 )
+
+/** Better Auth's rate limiter, stored in the database (not per-instance memory)
+ * so every serverless instance shares one counter per client IP + endpoint. */
+export const rateLimit = pgTable('rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+})
 
 // ---- App tables. Access control is the service layer: every query is scoped by user_id.
 

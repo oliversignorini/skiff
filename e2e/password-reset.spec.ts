@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test'
-import { apiSession, firstLink, latestMessageTo, uiSignIn, uniqueEmail } from './helpers'
+import {
+  expect,
+  test,
+  apiSession,
+  firstLink,
+  latestMessageTo,
+  uiSignIn,
+  uniqueEmail,
+} from './helpers'
 
 const NEW_PASSWORD = 'brand-new-password-456'
 

@@ -1,9 +1,29 @@
 import {
   expect,
+  test as base,
   request as playwrightRequest,
   type APIRequestContext,
   type Page,
 } from '@playwright/test'
+
+/** A unique, valid client IP (its own IPv6 /64). The auth endpoints are rate
+ * limited per client IP, and a request with no valid IP falls into one shared
+ * bucket, so every test brings its own address the way a real client would
+ * (Vercel sets x-forwarded-for in production). */
+export function randomIp(): string {
+  const group = () => Math.floor(Math.random() * 0xffff).toString(16)
+  return `2001:db8:${group()}:${group()}::1`
+}
+
+export const clientIpHeader = () => ({ 'x-forwarded-for': randomIp() })
+
+/** `test` whose browser and `request` contexts each get their own client IP. */
+export const test = base.extend({
+  extraHTTPHeaders: async ({}, provide) => {
+    await provide(clientIpHeader())
+  },
+})
+export { expect }
 
 export const PASSWORD = 'e2e-password-123'
 export const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3000}`
@@ -41,7 +61,7 @@ export async function apiSession(email = uniqueEmail('api')) {
   const ctx = await playwrightRequest.newContext({
     baseURL: BASE_URL,
     // Better Auth checks the Origin of cookie-bearing writes.
-    extraHTTPHeaders: { Origin: BASE_URL },
+    extraHTTPHeaders: { Origin: BASE_URL, ...clientIpHeader() },
   })
   const res = await ctx.post('/api/auth/sign-up/email', {
     data: { name: 'API User', email, password: PASSWORD },

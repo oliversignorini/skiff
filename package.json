@@ -23,7 +23,7 @@
     "test:db": "node scripts/factory/factory.mjs test:db",
     "test:e2e": "playwright test",
     "e2e": "node scripts/factory/factory.mjs e2e",
-    "e2e:baseline": "node scripts/factory/factory.mjs e2e e2e/skeleton.spec.ts e2e/password-reset.spec.ts e2e/api.spec.ts e2e/access.spec.ts e2e/pwa.spec.ts",
+    "e2e:baseline": "node scripts/factory/factory.mjs e2e e2e/skeleton.spec.ts e2e/password-reset.spec.ts e2e/api.spec.ts e2e/access.spec.ts e2e/rate-limit.spec.ts e2e/pwa.spec.ts",
     "env": "node scripts/factory/factory.mjs env",
     "env:up": "node scripts/factory/factory.mjs env:up",
     "env:down": "node scripts/factory/factory.mjs env:down",

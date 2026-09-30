@@ -25,3 +25,11 @@ export async function makeUser(db: Db, label = 'user') {
     .returning()
   return row
 }
+
+/** A unique, valid client IP (its own IPv6 /64). Better Auth rate-limits per IP
+ * and puts a request with no valid IP into one shared bucket, so every test
+ * that talks to the auth handler must bring its own. */
+export function randomIp(): string {
+  const group = () => Math.floor(Math.random() * 0xffff).toString(16)
+  return `2001:db8:${group()}:${group()}::1`
+}

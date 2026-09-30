@@ -60,6 +60,36 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Rate-limit guard: the app talks to auth through the Better Auth client (HTTP
+  // to /api/auth/*), where the limiter runs. Importing the server auth object in
+  // app code invites auth.api.* calls from server actions, which skip the
+  // limiter. Only the /api/auth route handler may import it. (Restated here in
+  // full because a later flat-config block replaces an earlier one's options.)
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/api/auth/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/lib/auth/auth',
+              message:
+                'Use the Better Auth client (@/lib/auth/client) so requests hit /api/auth/* and the rate limiter. See AGENTS.md.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['drizzle-orm', 'drizzle-orm/*', 'pg', '@neondatabase/*', '@/lib/db/schema'],
+              message:
+                'No direct database access here. Add/extend a lib/<domain>/service.ts instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])
 
 export default eslintConfig

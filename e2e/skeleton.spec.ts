@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { uiSignIn, uiSignOut, uiSignUp, uniqueEmail } from './helpers'
+import { expect, test, uiSignIn, uiSignOut, uiSignUp, uniqueEmail } from './helpers'
 
 // @baseline @skeleton: proves every layer. Sign up -> protected layout ->
 // service -> UI, then sign out, sign back in, create a note, sign out.

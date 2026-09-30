@@ -87,6 +87,19 @@ copy its shape, not its content. `lib/tokens/` is the second example.
   cookie. Only the sha256 of a token is stored. Token management routes are
   **cookie-only** (`getSessionUser`): a leaked token cannot mint or revoke
   tokens.
+- **Rate limits** (`RATE_LIMITS` in `lib/auth/auth.ts`, counters in the
+  `rate_limit` table so every serverless instance shares them): per client IP
+  and endpoint, sign-in 5/min, sign-up 5/min, password-reset request 3 per
+  10 min, reset-password 5/min, everything else 100/min. Refused calls are
+  `429` with `x-retry-after`. The limiter only sees requests that go through
+  `/api/auth/*`, so **forms use the Better Auth client** (`lib/auth/client.ts`)
+  and app code must never call `auth.api.*` from a server action (ESLint blocks
+  importing `@/lib/auth/auth` under `app/` outside `app/api/auth`). The IP is
+  `x-forwarded-for` (Vercel sets it); a request with no valid IP shares one
+  bucket, so tests and e2e give every client its own address (`randomIp()`).
+  It is a per-IP limit: a botnet spread across many IPs is not stopped by it.
+- Password reset revokes the user's sessions **and** all their personal access
+  tokens (a token outlives the password, so it must not survive a reset).
 - `proxy.ts` is an optimistic redirect only (cookie present?). The real check
   is `getAuthedServerUser()` in `app/(app)/layout.tsx` and the `userId` every
   service call requires.

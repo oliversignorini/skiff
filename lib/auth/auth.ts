@@ -8,6 +8,16 @@ import { revokeAllAccessTokens } from '@/lib/tokens/service'
 
 const DAY = 60 * 60 * 24
 
+/** Per client IP, per endpoint, counted in the database. Tight on the paths
+ * that can be brute-forced or used to send mail; the default covers the rest. */
+export const RATE_LIMITS = {
+  default: { window: 60, max: 100 },
+  signIn: { window: 60, max: 5 },
+  signUp: { window: 60, max: 5 },
+  passwordReset: { window: 600, max: 3 },
+  resetPassword: { window: 60, max: 5 },
+} as const
+
 export type CreateAuthOptions = {
   baseURL?: string
   secret?: string
@@ -38,6 +48,23 @@ export function createAuth(db: Db, options: CreateAuthOptions = {}) {
           text: `Reset your password: ${url}\n\nIf you did not ask for this, ignore this email.`,
           html: `<p>Reset your password: <a href="${url}">${url}</a></p><p>If you did not ask for this, ignore this email.</p>`,
         })
+      },
+    },
+    // Explicitly on (Better Auth defaults to production only) and in the
+    // database. This only holds for requests that go through /api/auth/*, which
+    // is why the forms use the Better Auth client and never call auth.api.*
+    // from a server action (that path skips the limiter). The client IP comes
+    // from x-forwarded-for (Vercel sets it). A request with no valid client IP is NOT
+    // exempt: Better Auth puts all of them in one shared bucket.
+    rateLimit: {
+      enabled: true,
+      storage: 'database',
+      ...RATE_LIMITS.default,
+      customRules: {
+        '/sign-in/email': RATE_LIMITS.signIn,
+        '/sign-up/email': RATE_LIMITS.signUp,
+        '/request-password-reset': RATE_LIMITS.passwordReset,
+        '/reset-password': RATE_LIMITS.resetPassword,
       },
     },
     // Long sessions: 90 days, refreshed at most once a day while in use.

@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { uiSignUp, uniqueEmail } from './helpers'
+import { expect, test, uiSignUp, uniqueEmail } from './helpers'
 
 // @baseline PWA: installable manifest and icons. No service worker, no offline cache.
 test('@baseline the manifest is installable and its icons resolve', async ({ page, request }) => {

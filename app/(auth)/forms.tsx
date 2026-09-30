@@ -1,20 +1,26 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  requestPasswordReset,
-  resetPassword,
-  signIn,
-  signUp,
-  type AuthState,
-} from '@/app/(auth)/actions'
+import { authClient, authErrorMessage } from '@/lib/auth/client'
+import { safeNext } from '@/lib/safe-redirect'
 
-type Action = (prev: AuthState, formData: FormData) => Promise<AuthState>
+// Every submit goes through the Better Auth client (HTTP to /api/auth/*), so
+// the rate limiter applies. See lib/auth/client.ts.
+
+type Outcome = { error?: string; sent?: boolean }
+type Submit = (data: FormData) => Promise<Outcome | undefined>
+
+const emailSchema = z.email('Enter a valid email.')
+const passwordSchema = z.string().min(8, 'Password must be at least 8 characters.')
+const text = (data: FormData, name: string) => String(data.get(name) ?? '')
+const firstIssue = (error: z.ZodError) => error.issues[0]?.message
 
 function Field({
   id,
@@ -38,25 +44,39 @@ function Field({
 function Shell({
   title,
   description,
-  action,
+  onSubmit,
   submit,
   pendingLabel,
-  hidden,
   children,
   footer,
   notice,
 }: {
   title: string
   description: string
-  action: Action
+  onSubmit: Submit
   submit: string
   pendingLabel: string
-  hidden?: Record<string, string>
   children: React.ReactNode
   footer?: React.ReactNode
-  notice?: (state: AuthState) => React.ReactNode
+  notice?: (result: Outcome) => React.ReactNode
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [result, setResult] = useState<Outcome>({})
+  const [pending, setPending] = useState(false)
+
+  async function handle(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    setPending(true)
+    setResult({})
+    try {
+      setResult((await onSubmit(data)) ?? {})
+    } catch {
+      setResult({ error: 'Something went wrong. Try again.' })
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -64,17 +84,14 @@ function Shell({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          {Object.entries(hidden ?? {}).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
+        <form onSubmit={handle} className="flex flex-col gap-4">
           {children}
-          {state?.error ? (
+          {result.error ? (
             <p role="alert" className="text-sm text-destructive">
-              {state.error}
+              {result.error}
             </p>
           ) : null}
-          {notice?.(state)}
+          {notice?.(result)}
           <Button type="submit" disabled={pending}>
             {pending ? pendingLabel : submit}
           </Button>
@@ -86,14 +103,26 @@ function Shell({
 }
 
 export function SignInForm({ next, reset }: { next?: string; reset?: boolean }) {
+  const router = useRouter()
+  const onSubmit: Submit = async (data) => {
+    const parsed = z
+      .object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
+      .safeParse({ email: text(data, 'email'), password: text(data, 'password') })
+    if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+    const { error } = await authClient.signIn.email(parsed.data)
+    if (error) return { error: authErrorMessage(error) }
+    router.push(safeNext(next, '/notes'))
+    router.refresh()
+  }
+
   return (
     <Shell
       title="Sign in"
       description={reset ? 'Password updated. Sign in with the new one.' : 'Welcome back.'}
-      action={signIn}
+      onSubmit={onSubmit}
       submit="Sign in"
       pendingLabel="Signing in…"
-      hidden={next ? { next } : undefined}
       footer={
         <div className="flex justify-between text-sm">
           <Link href="/forgot-password" className="text-primary">
@@ -112,11 +141,32 @@ export function SignInForm({ next, reset }: { next?: string; reset?: boolean }) 
 }
 
 export function SignUpForm() {
+  const router = useRouter()
+  const onSubmit: Submit = async (data) => {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(1, 'Enter your name.').max(100),
+        email: emailSchema,
+        password: passwordSchema,
+      })
+      .safeParse({
+        name: text(data, 'name'),
+        email: text(data, 'email'),
+        password: text(data, 'password'),
+      })
+    if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+    const { error } = await authClient.signUp.email(parsed.data)
+    if (error) return { error: authErrorMessage(error) }
+    router.push('/notes')
+    router.refresh()
+  }
+
   return (
     <Shell
       title="Create account"
       description="Email and password. Sessions last 90 days."
-      action={signUp}
+      onSubmit={onSubmit}
       submit="Create account"
       pendingLabel="Creating…"
       footer={
@@ -136,15 +186,29 @@ export function SignUpForm() {
 }
 
 export function ForgotPasswordForm() {
+  const onSubmit: Submit = async (data) => {
+    const parsed = emailSchema.safeParse(text(data, 'email'))
+    if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+    const { error } = await authClient.requestPasswordReset({
+      email: parsed.data,
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    // A rate-limit refusal is worth showing. Anything else stays silent so the
+    // form never reveals whether the address has an account.
+    if (error?.status === 429) return { error: authErrorMessage(error) }
+    return { sent: true }
+  }
+
   return (
     <Shell
       title="Reset your password"
       description="We will email you a reset link."
-      action={requestPasswordReset}
+      onSubmit={onSubmit}
       submit="Send reset link"
       pendingLabel="Sending…"
-      notice={(state) =>
-        state?.sent ? (
+      notice={(result) =>
+        result.sent ? (
           <p role="status" className="text-sm text-muted-foreground">
             If that address has an account, a reset link is on its way.
           </p>
@@ -162,14 +226,23 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm({ token }: { token: string }) {
+  const router = useRouter()
+  const onSubmit: Submit = async (data) => {
+    const parsed = passwordSchema.safeParse(text(data, 'password'))
+    if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+    const { error } = await authClient.resetPassword({ newPassword: parsed.data, token })
+    if (error) return { error: authErrorMessage(error) }
+    router.push('/sign-in?reset=1')
+  }
+
   return (
     <Shell
       title="Choose a new password"
       description="At least 8 characters."
-      action={resetPassword}
+      onSubmit={onSubmit}
       submit="Update password"
       pendingLabel="Updating…"
-      hidden={{ token }}
     >
       <Field id="password" label="New password" type="password" autoComplete="new-password" />
     </Shell>
