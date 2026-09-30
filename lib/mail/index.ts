@@ -8,7 +8,9 @@ const DEFAULT_FROM = 'App <no-reply@localhost>'
 
 /** Resend when RESEND_API_KEY is set (production); otherwise SMTP, which is
  * Mailpit in the slot's compose. */
-export function createMailAdapter(env: NodeJS.ProcessEnv = process.env): MailAdapter {
+export function createMailAdapter(
+  env: Record<string, string | undefined> = process.env
+): MailAdapter {
   const from = env.MAIL_FROM || DEFAULT_FROM
 
   if (env.RESEND_API_KEY) {

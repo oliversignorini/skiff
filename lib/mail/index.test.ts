@@ -5,8 +5,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('mail adapter', () => {
   it('uses SMTP (Mailpit) when RESEND_API_KEY is unset', () => {
-    expect(createMailAdapter({} as NodeJS.ProcessEnv).name).toBe('smtp')
-    expect(createMailAdapter({ RESEND_API_KEY: '' } as NodeJS.ProcessEnv).name).toBe('smtp')
+    expect(createMailAdapter({}).name).toBe('smtp')
+    expect(createMailAdapter({ RESEND_API_KEY: '' }).name).toBe('smtp')
   })
 
   it('uses Resend when RESEND_API_KEY is set, and posts the message', async () => {
@@ -15,7 +15,7 @@ describe('mail adapter', () => {
     const adapter = createMailAdapter({
       RESEND_API_KEY: 're_test',
       MAIL_FROM: 'App <a@example.com>',
-    } as NodeJS.ProcessEnv)
+    })
     expect(adapter.name).toBe('resend')
 
     await adapter.send({ to: 'u@example.com', subject: 'Hi', text: 'body' })
@@ -32,7 +32,7 @@ describe('mail adapter', () => {
 
   it('fails loudly when Resend rejects the message', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 422 }))
-    const adapter = createMailAdapter({ RESEND_API_KEY: 're_test' } as NodeJS.ProcessEnv)
+    const adapter = createMailAdapter({ RESEND_API_KEY: 're_test' })
     await expect(adapter.send({ to: 'u@example.com', subject: 's', text: 't' })).rejects.toThrow(
       /422/
     )

@@ -1,4 +1,5 @@
-# Generated files that api:check byte-compares must never be reformatted
-# by a platform-specific line-ending conversion.
+# Generated/hashed files that must never be reformatted by a platform-specific
+# line-ending conversion: api:check byte-compares openapi.json, and Drizzle
+# migrations are committed SQL that must be identical on every OS.
 openapi.json text eol=lf
-types/database.ts text eol=lf
+drizzle/** text eol=lf
