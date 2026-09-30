@@ -13,16 +13,18 @@ Built on slot 4, Windows 11, Node 25, pnpm 9.5, Docker 29. Date: 2026-09-30.
 | `health`          | `pnpm health`              | `isolation-proof.txt`, `commands-negative.txt`                                                               |
 | `lint`            | `pnpm lint`                | `ci-local.txt`                                                                                               |
 | `typecheck`       | `pnpm typecheck`           | `ci-local.txt`                                                                                               |
-| `test`            | `pnpm test:unit`           | `ci-local.txt` (38 tests)                                                                                    |
-| `test:db`         | `pnpm test:db`             | `ci-local.txt` (22 tests)                                                                                    |
-| `e2e`             | `pnpm e2e:baseline`        | `ci-local.txt` (22 tests)                                                                                    |
+| `test`            | `pnpm test:unit`           | `ci-local.txt` (53 tests)                                                                                    |
+| `test:db`         | `pnpm test:db`             | `ci-local.txt` (28 tests)                                                                                    |
+| `e2e`             | `pnpm e2e:baseline`        | `ci-local.txt` (25 tests)                                                                                    |
 | `design:check`    | `pnpm design:check`        | `ci-local.txt` (`[]`, no findings)                                                                           |
 | `api:check`       | `pnpm api:check`           | `ci-local.txt`                                                                                               |
-| `ci`              | `pnpm ci:local`            | `ci-local.txt` (all gates, 62s), `ci-local-first-run-lint-fail.txt` (stops at the failing gate and names it) |
+| `ci`              | `pnpm ci:local`            | `ci-local.txt` (all gates, 76s), `ci-local-first-run-lint-fail.txt` (stops at the failing gate and names it) |
 | `teardown`        | `pnpm env:down`            | `env-reset.txt`                                                                                              |
 
-`ci:local` order: lint, typecheck, test:unit, api:check, env:reset, test:db,
-build, e2e:baseline, design:check, then the `pnpm-lock.yaml` vs `HEAD` check.
+`ci:local` order: install --frozen-lockfile, lint, typecheck, test:unit,
+api:check, db:check, env:reset, test:db, build, e2e:baseline, design:check, then
+the `pnpm-lock.yaml` vs `HEAD` check. The e2e gate takes the machine e2e lock
+itself. Round 1 evidence (before the review fixes) is in `round1/`.
 
 ## Isolation proof
 
@@ -52,3 +54,13 @@ Per worktree on disk:
 ## Known gaps
 
 See `findings/` (`0001`, `0002`) and `.factory/result.json` `open_issues`.
+
+## Review fix round 1 (Opus review of 6d987fb)
+
+Evidence: `ci-local.txt` (re-run after the fixes, 76s, all gates),
+`db-check-negative.txt` (a schema change with no migration fails `db:check`),
+`e2e-lock-real-run.txt` (a stale lock is reclaimed and released after a real
+e2e run). Tests added: `test/lock.test.ts` (10), `lib/db/migration-url.test.ts`
+(5), `test/db/auth.test.ts` (2), `test/db/rate-limit.test.ts` (4),
+`e2e/rate-limit.spec.ts` (3). The isolation proof and cost numbers above are
+from round 1; ports, compose and dev-server setup did not change.

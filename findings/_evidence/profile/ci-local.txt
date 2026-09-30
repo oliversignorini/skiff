@@ -3,6 +3,61 @@
 > node scripts/factory/ci-local.mjs
 
 
+ci:local: >>> install
+(node:61088) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+dependencies:
++ @neondatabase/serverless 1.1.0
++ better-auth 1.7.6
++ class-variance-authority 0.7.1
++ cn 0.4.0
++ drizzle-orm 0.45.3
++ lucide-react 0.563.0
++ next 16.3.6
++ next-themes 0.4.6
++ nodemailer 10.0.13
++ pg 8.23.0
++ radix-ui 1.6.7
++ react 19.2.8
++ react-dom 19.2.8
++ server-only 0.0.1
++ sonner 2.0.7
++ tw-animate-css 1.4.0
++ zod 4.3.6
+
+devDependencies:
++ @asteasolutions/zod-to-openapi 9.1.0
++ @axe-core/playwright 4.13.0
++ @playwright/test 1.58.2
++ @shadcn/lint 0.2.0
++ @tailwindcss/postcss 4.3.3
++ @testing-library/jest-dom 6.9.1
++ @testing-library/react 16.3.2
++ @testing-library/user-event 14.6.1
++ @types/node 20.19.32
++ @types/nodemailer 8.0.2
++ @types/pg 8.23.1
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ @vitejs/plugin-react 5.1.3
++ @vitest/coverage-v8 4.0.18
++ drizzle-kit 0.31.11
++ eslint 9.39.5
++ eslint-config-next 16.3.6
++ eslint-config-prettier 10.1.8
++ jsdom 28.0.0
++ prettier 3.8.1
++ tailwindcss 4.3.3
++ tsx 4.23.15
++ typescript 5.9.3
++ vitest 4.0.18
+
+Done in 1.5s
+ci:local: ok install (2s)
+
 ci:local: >>> lint
 
 > next-neon-template@0.1.0 lint C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
@@ -10,14 +65,14 @@ ci:local: >>> lint
 
 Checking formatting...
 All matched files use Prettier code style!
-ci:local: ok lint (5s)
+ci:local: ok lint (7s)
 
 ci:local: >>> typecheck
 
 > next-neon-template@0.1.0 typecheck C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
 > tsc --noEmit
 
-ci:local: ok typecheck (4s)
+ci:local: ok typecheck (3s)
 
 ci:local: >>> test:unit
 
@@ -27,10 +82,13 @@ ci:local: >>> test:unit
 
 [1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mC:/Users/Ollie Signorini/orca/workspaces/next-neon-template/neon-profile[39m
 
- [32m✓[39m lib/tokens/token.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m test/guards.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m test/lock.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 453[2mms[22m[39m
  [32m✓[39m lib/safe-redirect.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m lib/mail/index.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m test/guards.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m lib/db/migration-url.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m lib/tokens/token.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m lib/mail/index.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m lib/api/pagination.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
 [90mstderr[2m | lib/api/errors.test.ts[2m > [22m[2mhandleApiError[2m > [22m[2mnever leaks internal error details for unknown errors
 [22m[39mError: database password is hunter2
     at C:/Users/Ollie Signorini/orca/workspaces/next-neon-template/neon-profile/lib/api/errors.test.ts:31:37
@@ -47,14 +105,13 @@ ci:local: >>> test:unit
 [90mstderr[2m | lib/api/errors.test.ts[2m > [22m[2mmapDbError[2m > [22m[2mnever forwards a raw database message
 [22m[39munmapped database error { code: [32m'XX000'[39m, message: [32m'relation "user" is corrupted'[39m }
 
- [32m✓[39m lib/api/errors.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
- [32m✓[39m lib/api/pagination.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m lib/api/errors.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
  [32m✓[39m lib/db/index.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 2[2mms[22m[39m
 
-[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
-[2m      Tests [22m [1m[32m38 passed[39m[22m[90m (38)[39m
-[2m   Start at [22m 20:31:35
-[2m   Duration [22m 2.17s[2m (transform 286ms, setup 1.19s, import 1.01s, tests 55ms, environment 7.66s)[22m
+[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[32m53 passed[39m[22m[90m (53)[39m
+[2m   Start at [22m 20:52:38
+[2m   Duration [22m 1.92s[2m (transform 207ms, setup 1.68s, import 899ms, tests 501ms, environment 8.12s)[22m
 
 ci:local: ok test:unit (3s)
 
@@ -65,6 +122,32 @@ ci:local: >>> api:check
 
 openapi.json is up to date.
 ci:local: ok api:check (1s)
+
+ci:local: >>> db:check
+
+> next-neon-template@0.1.0 db:check C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
+> node scripts/factory/db-check.mjs
+
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile\drizzle.config.ts'
+8 tables
+access_tokens 8 columns 1 indexes 1 fks
+account 13 columns 1 indexes 1 fks
+idempotency_keys 5 columns 0 indexes 1 fks
+notes 7 columns 1 indexes 1 fks
+rate_limit 4 columns 0 indexes 0 fks
+session 8 columns 1 indexes 1 fks
+user 7 columns 0 indexes 0 fks
+verification 6 columns 1 indexes 0 fks
+
+No schema changes, nothing to migrate 😴
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile\drizzle.config.ts'
+Everything's fine 🐶🔥
+db:check: schema and committed migrations agree
+(node:29976) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ci:local: ok db:check (2s)
 
 ci:local: >>> env:reset
 
@@ -90,25 +173,63 @@ ci:local: >>> test:db
 > next-neon-template@0.1.0 test:db C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
 > node scripts/factory/factory.mjs test:db
 
- Container next-neon-template-s4-mailpit-1 Running 
  Container next-neon-template-s4-postgres-1 Running 
+ Container next-neon-template-s4-mailpit-1 Running 
  Container next-neon-template-s4-postgres-1 Waiting 
  Container next-neon-template-s4-mailpit-1 Waiting 
- Container next-neon-template-s4-mailpit-1 Healthy 
  Container next-neon-template-s4-postgres-1 Healthy 
+ Container next-neon-template-s4-mailpit-1 Healthy 
 factory: slot 4 up -> {"WEB_PORT":3400,"PG_PORT":5832,"SMTP_PORT":1425,"MAIL_UI_PORT":8425}
 
 [1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mC:/Users/Ollie Signorini/orca/workspaces/next-neon-template/neon-profile[39m
 
- [32m✓[39m test/db/access.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 195[2mms[22m[39m
- [32m✓[39m test/db/schema.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.077Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
 
-[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
-[2m      Tests [22m [1m[32m22 passed[39m[22m[90m (22)[39m
-[2m   Start at [22m 20:31:44
-[2m   Duration [22m 2.32s[2m (transform 68ms, setup 0ms, import 1.02s, tests 304ms, environment 0ms)[22m
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.136Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
 
-ci:local: ok test:db (4s)
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.193Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.257Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.318Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mrefuses the sign-in attempt after the limit, per IP
+[22m[39m[2m2026-09-30T10:52:51.387Z[0m [33mWARN[0m [1m[Better Auth]:[0m Invalid password
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mkeeps the counters in the database, so every serverless instance shares them
+[22m[39m[2m2026-09-30T10:52:52.195Z[0m [33mWARN[0m [1m[Better Auth]:[0m User not found
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mkeeps the counters in the database, so every serverless instance shares them
+[22m[39m[2m2026-09-30T10:52:52.253Z[0m [33mWARN[0m [1m[Better Auth]:[0m User not found
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mkeeps the counters in the database, so every serverless instance shares them
+[22m[39m[2m2026-09-30T10:52:52.308Z[0m [33mWARN[0m [1m[Better Auth]:[0m User not found
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mkeeps the counters in the database, so every serverless instance shares them
+[22m[39m[2m2026-09-30T10:52:52.364Z[0m [33mWARN[0m [1m[Better Auth]:[0m User not found
+
+[90mstderr[2m | test/db/rate-limit.test.ts[2m > [22m[2mrate limits on the auth endpoints[2m > [22m[2mkeeps the counters in the database, so every serverless instance shares them
+[22m[39m[2m2026-09-30T10:52:52.421Z[0m [33mWARN[0m [1m[Better Auth]:[0m User not found
+
+ [32m✓[39m test/db/rate-limit.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1509[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses the sign-in attempt after the limit, per IP [33m 470[2mms[22m[39m
+     [33m[2m✓[22m[39m stops password-reset mail flooding after the limit [33m 397[2mms[22m[39m
+     [33m[2m✓[22m[39m limits sign-up and reset-password too [33m 353[2mms[22m[39m
+ [32m✓[39m test/db/auth.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 274[2mms[22m[39m
+ [32m✓[39m test/db/access.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 185[2mms[22m[39m
+ [32m✓[39m test/db/schema.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 101[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m28 passed[39m[22m[90m (28)[39m
+[2m   Start at [22m 20:52:48
+[2m   Duration [22m 6.46s[2m (transform 91ms, setup 0ms, import 3.17s, tests 2.07s, environment 0ms)[22m
+
+ci:local: ok test:db (8s)
 
 ci:local: >>> build
 
@@ -117,18 +238,18 @@ ci:local: >>> build
 
 ▲ Next.js 16.3.6 (Turbopack)
 - Environments: .env.local
-✓ Running next.config.ts took 33ms
+✓ Running next.config.ts took 27ms
 
   Creating an optimized production build ...
-✓ Compiled successfully in 961ms
+✓ Compiled successfully in 3.4s
   Running TypeScript ...
-  Finished TypeScript in 5.0s ...
+  Finished TypeScript in 3.9s ...
   Collecting page data using 11 workers ...
   Generating static pages using 11 workers (0/14) ...
   Generating static pages using 11 workers (3/14) 
   Generating static pages using 11 workers (6/14) 
   Generating static pages using 11 workers (10/14) 
-✓ Generating static pages using 11 workers (14/14) in 364ms
+✓ Generating static pages using 11 workers (14/14) in 533ms
   Finalizing page optimization ...
 
 Route (app)
@@ -156,42 +277,45 @@ Route (app)
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 
-ci:local: ok build (9s)
+ci:local: ok build (10s)
 
 ci:local: >>> e2e:baseline
 
 > next-neon-template@0.1.0 e2e:baseline C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
-> node scripts/factory/factory.mjs e2e e2e/skeleton.spec.ts e2e/password-reset.spec.ts e2e/api.spec.ts e2e/access.spec.ts e2e/pwa.spec.ts
+> node scripts/factory/factory.mjs e2e e2e/skeleton.spec.ts e2e/password-reset.spec.ts e2e/api.spec.ts e2e/access.spec.ts e2e/rate-limit.spec.ts e2e/pwa.spec.ts
 
 factory: slot not serving; starting dev (log: C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile\.factory\dev-slot4.log)
 
-Running 22 tests using 1 worker
+Running 25 tests using 1 worker
 
-  ok  1 [chromium] › e2e\access.spec.ts:7:7 › @baseline @access-negative › API: B cannot read, modify, delete or list the note of A (3.4s)
-  ok  2 [chromium] › e2e\access.spec.ts:36:7 › @baseline @access-negative › API: B cannot revoke the token of A, and it keeps working (1.6s)
-  ok  3 [chromium] › e2e\access.spec.ts:48:7 › @baseline @access-negative › API: the same Idempotency-Key from two users creates two separate notes (245ms)
-  ok  4 [chromium] › e2e\access.spec.ts:59:7 › @baseline @access-negative › UI: B cannot see the note of A in the list or open it by id (3.9s)
-  ok  5 [chromium] › e2e\access.spec.ts:76:7 › @baseline @access-negative › UI: A sees their own note and B, signing in on the same browser, does not (1.7s)
-  ok  6 [chromium] › e2e\access.spec.ts:94:7 › @baseline @access-negative › UI: B cannot see the tokens of A in settings (1.2s)
-  ok  7 [chromium] › e2e\api.spec.ts:7:7 › @baseline notes API (Bearer token, no browser) › create a token, then CRUD notes over HTTP (259ms)
-  ok  8 [chromium] › e2e\api.spec.ts:46:7 › @baseline notes API (Bearer token, no browser) › an Idempotency-Key returns the same note instead of a duplicate (159ms)
-  ok  9 [chromium] › e2e\api.spec.ts:65:7 › @baseline notes API (Bearer token, no browser) › the API's own next_cursor pages to the end without gaps or repeats (208ms)
-  ok 10 [chromium] › e2e\api.spec.ts:95:7 › @baseline notes API (Bearer token, no browser) › a revoked token stops working; a token cannot mint or revoke tokens (242ms)
-  ok 11 [chromium] › e2e\api.spec.ts:116:7 › @baseline notes API (Bearer token, no browser) › no credentials, or a bad token, is a 401 in the API error shape (51ms)
-  ok 12 [chromium] › e2e\api.spec.ts:128:7 › @baseline notes API (Bearer token, no browser) › the browser session cookie works on the API too (118ms)
-  ok 13 [chromium] › e2e\api.spec.ts:135:7 › @baseline notes API (Bearer token, no browser) › GET /api/v1/health is 200 with a database round trip and needs no auth (11ms)
-  ok 14 [chromium] › e2e\password-reset.spec.ts:8:5 › @baseline password reset by email lands in Mailpit and works (2.3s)
-  ok 15 [chromium] › e2e\password-reset.spec.ts:30:5 › @baseline the reset request does not reveal whether an account exists (455ms)
-  ok 16 [chromium] › e2e\password-reset.spec.ts:37:5 › @baseline a bad reset token is refused (357ms)
-  ok 17 [chromium] › e2e\pwa.spec.ts:5:5 › @baseline the manifest is installable and its icons resolve (385ms)
-  ok 18 [chromium] › e2e\pwa.spec.ts:29:5 › @baseline pages are mobile friendly: viewport, theme colour, no horizontal scroll (731ms)
-  ok 19 [chromium] › e2e\skeleton.spec.ts:6:5 › @baseline sign up, sign in, create a note, sign out (2.1s)
-  ok 20 [chromium] › e2e\skeleton.spec.ts:31:5 › @baseline the protected pages send a signed-out visitor to sign in (387ms)
-  ok 21 [chromium] › e2e\skeleton.spec.ts:38:5 › @baseline a wrong password is rejected without signing in (1.0s)
-  ok 22 [chromium] › e2e\skeleton.spec.ts:48:5 › @baseline mobile: the bottom nav reaches settings and back (973ms)
+  ok  1 [chromium] › e2e\access.spec.ts:15:7 › @baseline @access-negative › API: B cannot read, modify, delete or list the note of A (3.4s)
+  ok  2 [chromium] › e2e\access.spec.ts:44:7 › @baseline @access-negative › API: B cannot revoke the token of A, and it keeps working (1.5s)
+  ok  3 [chromium] › e2e\access.spec.ts:56:7 › @baseline @access-negative › API: the same Idempotency-Key from two users creates two separate notes (221ms)
+  ok  4 [chromium] › e2e\access.spec.ts:67:7 › @baseline @access-negative › UI: B cannot see the note of A in the list or open it by id (3.8s)
+  ok  5 [chromium] › e2e\access.spec.ts:84:7 › @baseline @access-negative › UI: A sees their own note and B, signing in on the same browser, does not (1.7s)
+  ok  6 [chromium] › e2e\access.spec.ts:102:7 › @baseline @access-negative › UI: B cannot see the tokens of A in settings (1.3s)
+  ok  7 [chromium] › e2e\api.spec.ts:7:7 › @baseline notes API (Bearer token, no browser) › create a token, then CRUD notes over HTTP (327ms)
+  ok  8 [chromium] › e2e\api.spec.ts:46:7 › @baseline notes API (Bearer token, no browser) › an Idempotency-Key returns the same note instead of a duplicate (218ms)
+  ok  9 [chromium] › e2e\api.spec.ts:65:7 › @baseline notes API (Bearer token, no browser) › the API's own next_cursor pages to the end without gaps or repeats (241ms)
+  ok 10 [chromium] › e2e\api.spec.ts:95:7 › @baseline notes API (Bearer token, no browser) › a revoked token stops working; a token cannot mint or revoke tokens (249ms)
+  ok 11 [chromium] › e2e\api.spec.ts:116:7 › @baseline notes API (Bearer token, no browser) › no credentials, or a bad token, is a 401 in the API error shape (42ms)
+  ok 12 [chromium] › e2e\api.spec.ts:128:7 › @baseline notes API (Bearer token, no browser) › the browser session cookie works on the API too (137ms)
+  ok 13 [chromium] › e2e\api.spec.ts:135:7 › @baseline notes API (Bearer token, no browser) › GET /api/v1/health is 200 with a database round trip and needs no auth (14ms)
+  ok 14 [chromium] › e2e\password-reset.spec.ts:15:5 › @baseline password reset by email lands in Mailpit and works (2.2s)
+  ok 15 [chromium] › e2e\password-reset.spec.ts:37:5 › @baseline the reset request does not reveal whether an account exists (487ms)
+  ok 16 [chromium] › e2e\password-reset.spec.ts:44:5 › @baseline a bad reset token is refused (353ms)
+  ok 17 [chromium] › e2e\pwa.spec.ts:4:5 › @baseline the manifest is installable and its icons resolve (399ms)
+  ok 18 [chromium] › e2e\pwa.spec.ts:28:5 › @baseline pages are mobile friendly: viewport, theme colour, no horizontal scroll (786ms)
+  ok 19 [chromium] › e2e\rate-limit.spec.ts:28:7 › @baseline @rate-limit › API: the sign-in after the limit is refused, even with the right password (664ms)
+  ok 20 [chromium] › e2e\rate-limit.spec.ts:52:7 › @baseline @rate-limit › API: password-reset requests stop after the limit and send no more mail (1.8s)
+  ok 21 [chromium] › e2e\rate-limit.spec.ts:79:9 › @baseline @rate-limit › UI › the sign-in form shows a clear message once the limit is hit (2.0s)
+  ok 22 [chromium] › e2e\skeleton.spec.ts:5:5 › @baseline sign up, sign in, create a note, sign out (2.9s)
+  ok 23 [chromium] › e2e\skeleton.spec.ts:30:5 › @baseline the protected pages send a signed-out visitor to sign in (480ms)
+  ok 24 [chromium] › e2e\skeleton.spec.ts:37:5 › @baseline a wrong password is rejected without signing in (1.8s)
+  ok 25 [chromium] › e2e\skeleton.spec.ts:47:5 › @baseline mobile: the bottom nav reaches settings and back (1.0s)
 
-  22 passed (23.2s)
-ci:local: ok e2e:baseline (27s)
+  25 passed (29.6s)
+ci:local: ok e2e:baseline (34s)
 
 ci:local: >>> design:check
 
@@ -201,6 +325,6 @@ ci:local: >>> design:check
 []
 ci:local: ok design:check (3s)
 
-ci:local: all gates passed in 62s
-(node:56628) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+ci:local: all gates passed in 76s
+(node:56972) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
 (Use `node --trace-deprecation ...` to show where the warning was created)
