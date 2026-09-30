@@ -129,7 +129,8 @@ every command is scoped to the worktree's `FACTORY_SLOT`.
 
 **Local CI = `pnpm ci:local`.** There are no GitHub Actions
 (`.github/workflows` must not exist; `test/guards.test.ts` enforces it). Gate
-order: `lint` -> `typecheck` -> `test:unit` -> `api:check` -> `env:reset` ->
+order: `install --frozen-lockfile` -> `lint` -> `typecheck` -> `test:unit` ->
+`api:check` -> `db:check` (schema vs committed migrations) -> `env:reset` ->
 `test:db` -> `build` -> `e2e:baseline` -> `design:check`, then it fails if
 `pnpm-lock.yaml` differs from `HEAD` (commit the lockfile with the dependency
 change). It prints which gate failed and stops there. Run it before opening
@@ -149,12 +150,25 @@ wins over `.env.local`.
 slice -> checks (`pnpm ci:local`) -> proof (evidence in `findings/_evidence/`)
 -> PR. Never work on `main` directly; never skip a hook.
 
-**Machine resources.** Before any Playwright/e2e run on the shared host, take
-the lock `until mkdir "<orca workspaces>/.e2e-lock" 2>/dev/null; do sleep 20;
-done` and `rmdir` it right after. Run `pnpm env:down` when you are not testing.
-**Never kill processes by image name** (`taskkill /IM node.exe` and friends
-hit every other agent's servers). Kill by PID only; `factory.mjs` already
-kills its own dev server by PID tree.
+**Machine resources.** Only one Playwright run at a time across every agent
+worktree on the host. `pnpm e2e`, `pnpm e2e:baseline` and the e2e gate of
+`pnpm ci:local` take the lock themselves (`scripts/factory/lock.mjs`), wait
+for it, and release it in `finally`, on Ctrl-C/SIGTERM and on exit. Do not wrap
+them in anything.
+
+- Lock path: `C:\Users\Ollie Signorini\orca\workspaces\.e2e-lock`
+  (`<home>\orca\workspaces\.e2e-lock`). Override with `FACTORY_E2E_LOCK`.
+- It is a directory made with an atomic `mkdir`, so a manual holder
+  (`until mkdir "C:/Users/Ollie Signorini/orca/workspaces/.e2e-lock"
+2>/dev/null; do sleep 20; done`, then `rmdir` right after) and the scripts
+  exclude each other. The scripts write `owner.json` (pid, cwd) inside it.
+- A lock whose owner pid is dead, or with no owner file and older than
+  `FACTORY_E2E_LOCK_STALE_MIN` (default 60) minutes, is reclaimed, so a killed
+  run never wedges the host.
+- Run `pnpm env:down` when you are not testing.
+- **Never kill processes by image name** (`taskkill /IM node.exe` and friends
+  hit every other agent's servers). Kill by PID only; `factory.mjs` already
+  kills its own dev server by PID tree.
 
 **Demo data.** `pnpm env:reset` seeds `demo@demo.test` / `demo-password-123`
 with four notes (draft, published, archived, long body). It refuses to run

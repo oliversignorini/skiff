@@ -1,0 +1,6 @@
+$ FACTORY_E2E_LOCK=<tmp> pnpm e2e e2e/pwa.spec.ts   # stale lock (dead owner pid) pre-created
+factory: e2e lock C:/Users/OLLIES~1/AppData/Local/Temp/claude/C--Users-Ollie-Signorini-orca-workspaces-next-neon-template-neon-profile/21ca41ec-8d98-4743-85e0-b029ee2748fd/scratchpad/real-lock is stale (owner pid 4194999 is gone); reclaiming
+factory: slot not serving; starting dev (log: C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile\.factory\dev-slot4.log)
+  2 passed (4.7s)
+exit 0
+lock dir exists after run: no

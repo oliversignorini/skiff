@@ -4,8 +4,10 @@
 //
 //   pnpm ci:local          (reads FACTORY_SLOT, default 0)
 //
-// The e2e gate takes the machine-wide e2e lock itself (scripts/factory/lock.mjs,
-// see AGENTS.md), so a `pnpm ci:local` and any other agent's e2e never overlap.
+// The e2e gate (`pnpm e2e:baseline` -> factory.mjs e2e) takes the machine-wide e2e
+// lock itself, through the same scripts/factory/lock.mjs any other e2e run uses
+// (see AGENTS.md), so ci:local and any other agent e2e never overlap. No need to
+// wrap ci:local in a manual lock.
 import { spawnSync } from 'node:child_process'
 
 export const GATES = [
