@@ -1,169 +1,141 @@
-import { expect, test } from '@playwright/test'
+import { request as playwrightRequest } from '@playwright/test'
+import { expect, test, agentContext, apiSession, BASE_URL, createToken } from './helpers'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const DEMO_PASSWORD = 'demo-password-123'
+// @baseline: API only, no browser. An agent runs exactly this sequence against
+// a deployed instance: a user creates a token once, then the token does the rest.
+test.describe('@baseline notes API (Bearer token, no browser)', () => {
+  test('create a token, then CRUD notes over HTTP', async () => {
+    const { ctx: session } = await apiSession()
+    const { token } = await createToken(session)
+    const agent = await agentContext(token)
 
-async function tokenFor(request: import('@playwright/test').APIRequestContext, email: string) {
-  const res = await request.post(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    headers: { apikey: ANON_KEY, 'content-type': 'application/json' },
-    data: { email, password: DEMO_PASSWORD },
-  })
-  expect(res.ok(), await res.text()).toBeTruthy()
-  const { access_token } = await res.json()
-  return access_token as string
-}
+    const me = await agent.get('/api/v1/me')
+    expect(me.ok(), await me.text()).toBeTruthy()
 
-// @baseline -- API-only CRUD with no browser, an agent could run this exact
-// sequence against a deployed instance with a bearer token.
-test.describe('@baseline notes API (no browser)', () => {
-  test('member can create, list and delete their own note over HTTP', async ({
-    request,
-    baseURL,
-  }) => {
-    const token = await tokenFor(request, 'member2@demo.test')
-    const auth = { Authorization: `Bearer ${token}` }
-
-    const create = await request.post(`${baseURL}/api/v1/notes`, {
-      headers: auth,
-      data: { title: 'api-test note', body: 'created over HTTP' },
+    const create = await agent.post('/api/v1/notes', {
+      data: { title: 'api note', body: 'created over HTTP' },
     })
     expect(create.status(), await create.text()).toBe(201)
     const note = await create.json()
-    expect(note.title).toBe('api-test note')
+    expect(note).toMatchObject({ title: 'api note', body: 'created over HTTP', status: 'draft' })
 
-    const list = await request.get(`${baseURL}/api/v1/notes`, { headers: auth })
-    expect(list.ok()).toBeTruthy()
-    const page = await list.json()
-    expect(page.data.some((n: { id: string }) => n.id === note.id)).toBe(true)
+    const list = await (await agent.get('/api/v1/notes')).json()
+    expect(list.data.map((n: { id: string }) => n.id)).toContain(note.id)
 
-    const del = await request.delete(`${baseURL}/api/v1/notes/${note.id}`, { headers: auth })
+    const get = await agent.get(`/api/v1/notes/${note.id}`)
+    expect(get.ok()).toBeTruthy()
+
+    const patch = await agent.patch(`/api/v1/notes/${note.id}`, {
+      data: { status: 'published', title: 'renamed' },
+    })
+    expect(patch.status(), await patch.text()).toBe(200)
+    expect(await patch.json()).toMatchObject({ status: 'published', title: 'renamed' })
+
+    const bad = await agent.patch(`/api/v1/notes/${note.id}`, { data: { status: 'bogus' } })
+    expect(bad.status()).toBe(422)
+    const empty = await agent.patch(`/api/v1/notes/${note.id}`, { data: {} })
+    expect(empty.status()).toBe(422)
+
+    const del = await agent.delete(`/api/v1/notes/${note.id}`)
     expect(del.status()).toBe(204)
+    expect((await agent.get(`/api/v1/notes/${note.id}`)).status()).toBe(404)
+
+    await Promise.all([agent.dispose(), session.dispose()])
   })
 
-  test('idempotency key returns the same note instead of creating a duplicate', async ({
-    request,
-    baseURL,
-  }) => {
-    const token = await tokenFor(request, 'member2@demo.test')
-    const key = `test-idem-${Date.now()}`
-    const headers = { Authorization: `Bearer ${token}`, 'Idempotency-Key': key }
+  test('an Idempotency-Key returns the same note instead of a duplicate', async () => {
+    const { ctx: session } = await apiSession()
+    const agent = await agentContext((await createToken(session)).token)
+    const headers = { 'Idempotency-Key': `idem-${Date.now()}` }
 
-    const first = await request.post(`${baseURL}/api/v1/notes`, {
-      headers,
-      data: { title: 'idem', body: '' },
-    })
+    const first = await agent.post('/api/v1/notes', { headers, data: { title: 'idem' } })
     expect(first.status(), await first.text()).toBe(201)
-    const firstBody = await first.json()
-
-    const second = await request.post(`${baseURL}/api/v1/notes`, {
-      headers,
-      data: { title: 'idem', body: '' },
-    })
+    const second = await agent.post('/api/v1/notes', { headers, data: { title: 'idem' } })
     expect(second.status()).toBe(201)
-    const secondBody = await second.json()
-    expect(secondBody.id).toBe(firstBody.id)
+    expect((await second.json()).id).toBe((await first.json()).id)
 
-    const list = await request.get(`${baseURL}/api/v1/notes?limit=100`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    const { data } = await list.json()
-    expect(data.filter((n: { id: string }) => n.id === firstBody.id)).toHaveLength(1)
+    const conflict = await agent.post('/api/v1/notes', { headers, data: { title: 'different' } })
+    expect(conflict.status()).toBe(409)
+    expect((await conflict.json()).error.code).toBe('conflict')
+
+    const { data } = await (await agent.get('/api/v1/notes?limit=100')).json()
+    expect(data).toHaveLength(1)
   })
 
-  test('reusing an Idempotency-Key with a different body returns 409', async ({
-    request,
-    baseURL,
-  }) => {
-    const token = await tokenFor(request, 'member2@demo.test')
-    const key = `test-idem-conflict-${Date.now()}`
-    const headers = { Authorization: `Bearer ${token}`, 'Idempotency-Key': key }
+  test("the API's own next_cursor pages to the end without gaps or repeats", async () => {
+    const { ctx: session } = await apiSession()
+    const agent = await agentContext((await createToken(session)).token)
 
-    const first = await request.post(`${baseURL}/api/v1/notes`, {
-      headers,
-      data: { title: 'a', body: '' },
-    })
-    expect(first.status()).toBe(201)
+    const created: string[] = []
+    for (const title of ['p1', 'p2', 'p3']) {
+      const res = await agent.post('/api/v1/notes', { data: { title } })
+      created.push((await res.json()).id)
+    }
 
-    const second = await request.post(`${baseURL}/api/v1/notes`, {
-      headers,
-      data: { title: 'b', body: '' },
-    })
-    expect(second.status()).toBe(409)
+    const seen: string[] = []
+    let cursor: string | undefined
+    for (let i = 0; i < created.length + 1; i++) {
+      const url = new URL('/api/v1/notes', BASE_URL)
+      url.searchParams.set('limit', '1')
+      if (cursor) url.searchParams.set('cursor', cursor)
+      const res = await agent.get(url.toString())
+      expect(res.status(), await res.text()).toBe(200)
+      const body = await res.json()
+      seen.push(...body.data.map((n: { id: string }) => n.id))
+      if (!body.next_cursor) break
+      cursor = body.next_cursor
+    }
+    expect(new Set(seen).size).toBe(seen.length)
+    expect([...seen].sort()).toEqual([...created].sort())
+
+    const garbage = await agent.get('/api/v1/notes?cursor=not-a-cursor')
+    expect(garbage.status()).toBe(422)
   })
 
-  test("@rls-negative a different role cannot modify another user's note", async ({
-    request,
-    baseURL,
-  }) => {
-    const memberToken = await tokenFor(request, 'member@demo.test')
-    const list = await request.get(`${baseURL}/api/v1/notes`, {
-      headers: { Authorization: `Bearer ${memberToken}` },
-    })
-    const { data: memberNotes } = await list.json()
-    expect(memberNotes.length).toBeGreaterThan(0)
-    const targetId = memberNotes[0].id
+  test('a revoked token stops working; a token cannot mint or revoke tokens', async () => {
+    const { ctx: session } = await apiSession()
+    const { id, token } = await createToken(session)
+    const agent = await agentContext(token)
+    expect((await agent.get('/api/v1/notes')).ok()).toBeTruthy()
 
-    const adminToken = await tokenFor(request, 'admin@demo.test')
-    const del = await request.delete(`${baseURL}/api/v1/notes/${targetId}`, {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    })
-    // RLS has no delete policy for admin on someone else's row: the delete
-    // affects zero rows, which the service reports as not_found (no policy
-    // means "not visible for this write", so it never leaks a 403 vs 404
-    // distinction an attacker could use to enumerate rows).
-    expect(del.status()).toBe(404)
+    // Tokens are managed with the session cookie only.
+    expect((await agent.post('/api/v1/tokens', { data: { name: 'more' } })).status()).toBe(401)
+    expect((await agent.get('/api/v1/tokens')).status()).toBe(401)
+    expect((await agent.delete(`/api/v1/tokens/${id}`)).status()).toBe(401)
 
-    const stillThere = await request.get(`${baseURL}/api/v1/notes/${targetId}`, {
-      headers: { Authorization: `Bearer ${memberToken}` },
-    })
-    expect(stillThere.ok()).toBeTruthy()
+    const listed = await (await session.get('/api/v1/tokens')).json()
+    expect(listed.data).toHaveLength(1)
+    expect(JSON.stringify(listed)).not.toContain(token)
+
+    const revoke = await session.delete(`/api/v1/tokens/${id}`)
+    expect(revoke.status(), await revoke.text()).toBe(200)
+    expect((await revoke.json()).revoked_at).toBeTruthy()
+    expect((await agent.get('/api/v1/notes')).status()).toBe(401)
   })
 
-  test("GET /api/v1/me returns the caller's own role", async ({ request, baseURL }) => {
-    const token = await tokenFor(request, 'admin@demo.test')
-    const res = await request.get(`${baseURL}/api/v1/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    expect(res.ok()).toBeTruthy()
-    const profile = await res.json()
-    expect(profile.email).toBe('admin@demo.test')
-    expect(profile.role).toBe('admin')
-  })
-})
+  test('no credentials, or a bad token, is a 401 in the API error shape', async () => {
+    const anon = await playwrightRequest.newContext({ baseURL: BASE_URL })
+    const none = await anon.get('/api/v1/notes')
+    expect(none.status()).toBe(401)
+    expect((await none.json()).error.code).toBe('unauthorized')
 
-// B-1 regression: a self-registered user must never get admin rights just
-// because they set user_metadata (the only thing a public signUp() with the
-// anon key can set) to role:'admin'.
-test('@baseline @security self-signup cannot grant admin via user_metadata', async ({
-  request,
-  baseURL,
-}) => {
-  const email = `escalation-${Date.now()}@demo.test`
-  const signUp = await request.post(`${SUPABASE_URL}/auth/v1/signup`, {
-    headers: { apikey: ANON_KEY, 'content-type': 'application/json' },
-    data: { email, password: DEMO_PASSWORD, data: { role: 'admin' } },
+    const bad = await agentContext('nnt_definitely-not-a-real-token')
+    expect((await bad.get('/api/v1/notes')).status()).toBe(401)
+    const jwtish = await agentContext('eyJhbGciOi.not.a-token')
+    expect((await jwtish.get('/api/v1/notes')).status()).toBe(401)
   })
-  expect(signUp.ok(), await signUp.text()).toBeTruthy()
-  const { access_token } = await signUp.json()
-  expect(
-    access_token,
-    'expected an immediate session (email confirmations are off locally)'
-  ).toBeTruthy()
 
-  const me = await request.get(`${baseURL}/api/v1/me`, {
-    headers: { Authorization: `Bearer ${access_token}` },
+  test('the browser session cookie works on the API too', async () => {
+    const { ctx: session } = await apiSession()
+    const create = await session.post('/api/v1/notes', { data: { title: 'cookie note' } })
+    expect(create.status(), await create.text()).toBe(201)
+    expect((await session.get('/api/v1/notes')).ok()).toBeTruthy()
   })
-  expect(me.ok()).toBeTruthy()
-  const profile = await me.json()
-  expect(profile.role).toBe('member')
 
-  // And the resulting session really can't see another user's notes the
-  // way an admin could -- proves the escalation attempt has no effect
-  // beyond the profiles.role column.
-  const list = await request.get(`${baseURL}/api/v1/notes`, {
-    headers: { Authorization: `Bearer ${access_token}` },
+  test('GET /api/v1/health is 200 with a database round trip and needs no auth', async () => {
+    const anon = await playwrightRequest.newContext({ baseURL: BASE_URL })
+    const res = await anon.get('/api/v1/health')
+    expect(res.status()).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, db: true })
   })
-  const { data } = await list.json()
-  expect(data).toEqual([])
 })

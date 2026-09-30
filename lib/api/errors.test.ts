@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { ApiError, ApiErrors, handleApiError } from '@/lib/api/errors'
+import { ApiError, ApiErrors, handleApiError, mapDbError } from '@/lib/api/errors'
 
 async function bodyOf(response: Response) {
   return response.json() as Promise<{ error: { code: string; message: string; field?: string } }>
@@ -40,5 +40,23 @@ describe('handleApiError', () => {
     const withoutField = new ApiError(422, 'validation_error', 'bad')
     expect(withField.field).toBe('email')
     expect(withoutField.field).toBeUndefined()
+  })
+})
+
+describe('mapDbError', () => {
+  it('looks through a Drizzle wrapper to the driver error code', () => {
+    const wrapped = Object.assign(new Error('Failed query'), { cause: { code: '23505' } })
+    expect(mapDbError(wrapped).status).toBe(409)
+  })
+
+  it('maps other constraint and data errors to 422', () => {
+    expect(mapDbError({ code: '23514', message: 'check' }).status).toBe(422)
+    expect(mapDbError({ code: '22P02', message: 'bad uuid' }).status).toBe(422)
+  })
+
+  it('never forwards a raw database message', () => {
+    const err = mapDbError({ code: 'XX000', message: 'relation "user" is corrupted' })
+    expect(err.status).toBe(500)
+    expect(err.message).toBe('Something went wrong.')
   })
 })

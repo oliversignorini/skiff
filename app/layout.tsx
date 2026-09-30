@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
@@ -14,8 +14,16 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Next + Supabase starter',
-  description: 'software-factory next-supabase-vercel profile skeleton',
+  title: 'Notes',
+  description: 'next-neon-vercel profile skeleton: Next.js, Neon Postgres, Better Auth, Drizzle.',
+  icons: { apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Notes', statusBarStyle: 'default' },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#1a6b8a',
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

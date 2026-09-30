@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getAuthedClient } from '@/lib/api/auth'
+import { getAuthedUser } from '@/lib/auth/session'
 import { handleApiError } from '@/lib/api/errors'
-import { getOwnProfile } from '@/lib/profiles/service'
+import { getDb } from '@/lib/db'
+import { getProfile } from '@/lib/users/service'
 import './openapi'
 
 export async function GET(request: NextRequest) {
   try {
-    const { supabase, user } = await getAuthedClient(request)
-    const profile = await getOwnProfile(supabase, user.id)
-    return NextResponse.json(profile)
+    const user = await getAuthedUser(request)
+    return NextResponse.json(await getProfile(getDb(), user.id))
   } catch (error) {
     return handleApiError(error)
   }

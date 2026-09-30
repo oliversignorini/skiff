@@ -1,4 +1,8 @@
-# Generated files that api:check byte-compares must never be reformatted
-# by a platform-specific line-ending conversion.
+# Normalize every text file to LF in the repo AND in working copies, whatever the
+# clone's core.autocrlf says: Prettier (endOfLine lf), api:check (byte-compares
+# openapi.json) and Drizzle migrations all need identical bytes on every OS.
+* text=auto eol=lf
 openapi.json text eol=lf
-types/database.ts text eol=lf
+drizzle/** text eol=lf
+*.png binary
+*.ico binary

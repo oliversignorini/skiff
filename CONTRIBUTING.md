@@ -7,9 +7,9 @@ software-factory conventions this repo follows.
 
 ```bash
 git clone <repo-url>
-cd nextjs-template
+cd next-neon-template
 pnpm bootstrap
-pnpm dev
+pnpm dev:slot
 ```
 
 ## Code standards
@@ -19,13 +19,17 @@ pnpm dev
 - Path alias: `@/` (e.g. `import { cn } from 'cn'`).
 - TypeScript strict mode.
 - Business logic lives in `lib/<domain>/service.ts`, never in a route
-  handler, Server Action, or Postgres function -- see AGENTS.md.
+  handler, Server Action, or the database. Every query is scoped by `user_id`.
 
 ## PR checklist
+
+`pnpm ci:local` runs all of these in order (there is no GitHub CI):
 
 - [ ] `pnpm lint`
 - [ ] `pnpm typecheck`
 - [ ] `pnpm test:unit`
-- [ ] `pnpm test:db` (if `supabase/migrations/` changed)
-- [ ] `pnpm api:check` (if `app/api/v1/**` or a domain's `schemas.ts` changed)
+- [ ] `pnpm api:check` (regenerate with `pnpm api:generate` if it fails)
+- [ ] `pnpm test:db` (new table or query: constraints + a negative access test)
 - [ ] `pnpm e2e:baseline`
+- [ ] `pnpm design:check`
+- [ ] `pnpm-lock.yaml` committed with any dependency change

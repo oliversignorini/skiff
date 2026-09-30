@@ -1,27 +1,46 @@
-{"project_id_filter":"nextjs-template-s4","backup":false,"message":"Stopped supabase local development setup."}
-Starting database...
-Initialising schema...
-Seeding globals from roles.sql...
-Applying migration 20260926100000_profiles.sql...
-Applying migration 20260926100100_notes.sql...
-Seeding data from supabase/seed.sql...
-{"DB_URL":"postgresql://postgres:postgres@127.0.0.1:54722/postgres","API_URL":"http://127.0.0.1:54721","REST_URL":"http://127.0.0.1:54721/rest/v1","GRAPHQL_URL":"http://127.0.0.1:54721/graphql/v1","MCP_URL":"http://127.0.0.1:54721/mcp","STUDIO_URL":"http://127.0.0.1:54723","PUBLISHABLE_KEY":"[REDACTED]","SECRET_KEY":"[REDACTED]","JWT_SECRET":"[REDACTED]","ANON_KEY":"[REDACTED]","SERVICE_ROLE_KEY":"[REDACTED]","MAILPIT_URL":"http://127.0.0.1:54724","INBUCKET_URL":"http://127.0.0.1:54724","message":""}
-factory: wrote .env.local for slot 4
-factory: slot 4 up -> {"WEB_PORT":3400,"SUPABASE_API_PORT":54721,"SUPABASE_DB_PORT":54722,"SUPABASE_SHADOW_PORT":54720,"SUPABASE_STUDIO_PORT":54723,"SUPABASE_MAIL_PORT":54724,"SUPABASE_POOLER_PORT":54729}
-Resetting local database...
-Recreating database...
-Initialising schema...
-Seeding globals from roles.sql...
-Applying migration 20260926100000_profiles.sql...
-Applying migration 20260926100100_notes.sql...
-Seeding data from supabase/seed.sql...
-Restarting containers...
-Finished supabase db reset on branch main.
-{"target":"local","version":"","message":"Reset local database."}
-seed: admin@demo.test (admin) -> ddb4a6fa-9e6f-4d37-8604-24e4b87d5655
-seed: member@demo.test (member) -> 274d4698-34be-4663-abf0-c6c8554882c7
-seed: member2@demo.test (member) -> b3bcc786-7820-4e26-b03b-db354eeaa884
-seed: created demo note for member@demo.test
-seed: done. Every demo user's password is "demo-password-123".
-types/database.ts 77ms
-factory: wrote types/database.ts
+
+> next-neon-template@0.1.0 env:down C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
+> node scripts/factory/factory.mjs env:down
+
+ Container next-neon-template-s4-postgres-1 Stopping 
+ Container next-neon-template-s4-mailpit-1 Stopping 
+ Container next-neon-template-s4-postgres-1 Stopped 
+ Container next-neon-template-s4-postgres-1 Removing 
+ Container next-neon-template-s4-postgres-1 Removed 
+ Container next-neon-template-s4-mailpit-1 Stopped 
+ Container next-neon-template-s4-mailpit-1 Removing 
+ Container next-neon-template-s4-mailpit-1 Removed 
+ Volume next-neon-template-s4_pgdata Removing 
+ Network next-neon-template-s4_default Removing 
+ Volume next-neon-template-s4_pgdata Removed 
+ Network next-neon-template-s4_default Removed 
+
+> next-neon-template@0.1.0 env:reset C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
+> node scripts/factory/factory.mjs env:reset
+
+ Network next-neon-template-s4_default Creating 
+ Volume next-neon-template-s4_pgdata Creating 
+ Volume next-neon-template-s4_pgdata Creating 
+ Network next-neon-template-s4_default Creating 
+ Volume next-neon-template-s4_pgdata Created 
+ Volume next-neon-template-s4_pgdata Created 
+ Network next-neon-template-s4_default Created 
+ Network next-neon-template-s4_default Created 
+ Container next-neon-template-s4-mailpit-1 Creating 
+ Container next-neon-template-s4-postgres-1 Creating 
+ Container next-neon-template-s4-mailpit-1 Created 
+ Container next-neon-template-s4-postgres-1 Created 
+ Container next-neon-template-s4-postgres-1 Starting 
+ Container next-neon-template-s4-mailpit-1 Starting 
+ Container next-neon-template-s4-postgres-1 Started 
+ Container next-neon-template-s4-mailpit-1 Started 
+ Container next-neon-template-s4-postgres-1 Waiting 
+ Container next-neon-template-s4-mailpit-1 Waiting 
+ Container next-neon-template-s4-mailpit-1 Healthy 
+ Container next-neon-template-s4-postgres-1 Healthy 
+factory: slot 4 up -> {"WEB_PORT":3400,"PG_PORT":5832,"SMTP_PORT":1425,"MAIL_UI_PORT":8425}
+db:migrate: applied migrations (pg driver)
+seed: demo user created
+seed:   email    demo@demo.test
+seed:   password demo-password-123
+seed:   notes    4 (draft / published / archived / long body)

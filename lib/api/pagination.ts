@@ -21,12 +21,9 @@ export type Page<T> = {
 
 export type CursorKey = { created_at: string; id: string }
 
-// The decoded parts get interpolated straight into a PostgREST `or=` filter
-// string in lib/notes/service.ts (there is no parameterised-filter API in
-// supabase-js), so they must be validated to an exact, comma/paren-free
-// shape *before* that happens -- an ISO datetime and a UUID can't contain
-// the characters (",", "(", ")") a crafted cursor would need to inject
-// extra filter clauses. Never relax this to a bare z.string().
+// The decoded parts feed a keyset comparison (created_at, id); validate them to an
+// exact ISO datetime + UUID shape first, so a crafted cursor is a 422 and never
+// reaches the database. Never relax this to a bare z.string().
 const cursorPartsSchema = z.tuple([z.iso.datetime({ offset: true }), z.uuid()])
 
 export function encodeCursor(row: CursorKey): string {

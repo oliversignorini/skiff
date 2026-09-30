@@ -40,28 +40,18 @@ export const ApiErrors = {
     new ApiError(422, 'validation_error', message, field),
   conflict: (message: string) => new ApiError(409, 'conflict', message),
   internal: (message: string) => new ApiError(500, 'internal_error', message),
-  // N-5: this attempt's Idempotency-Key claim was reclaimed by a concurrent
-  // retry while this request was still (slowly) alive -- its own note has
-  // already been deleted to compensate. The caller should retry the same
-  // request; the retry will read the reclaiming request's stored response.
-  idempotencyLost: () =>
-    new ApiError(
-      409,
-      'IDEMPOTENCY_CONFLICT',
-      'This request lost ownership of its Idempotency-Key to a concurrent retry. Retry the request.'
-    ),
 }
 
-type PostgrestLikeError = { code?: string | null; message: string }
+type DbLikeError = { code?: string | null; message: string; cause?: unknown }
 
-/** Maps a Postgres/PostgREST error to the API's error envelope instead of
- * ever forwarding the raw message: an RLS denial, a constraint violation and
- * a network blip all look different to a caller (403 vs 409 vs 500), and the
- * raw Postgres text can leak schema/implementation details. */
-export function mapDbError(error: PostgrestLikeError): ApiError {
-  const code = error.code ?? ''
-  if (code === 'PGRST116') return new ApiError(404, 'not_found', 'Resource not found.')
-  if (code === '42501') return ApiErrors.forbidden()
+/** Maps a Postgres error to the API's error envelope instead of ever
+ * forwarding the raw message: a constraint violation and a network blip look
+ * different to a caller (409/422 vs 500), and raw Postgres text can leak
+ * schema details. Drizzle wraps the driver error in `cause`; look through it. */
+export function mapDbError(error: DbLikeError): ApiError {
+  const inner =
+    error.cause && typeof error.cause === 'object' ? (error.cause as DbLikeError) : undefined
+  const code = inner?.code ?? error.code ?? ''
   if (code === '23505') return new ApiError(409, 'conflict', 'This record already exists.')
   if (code.startsWith('22') || code.startsWith('23')) {
     return new ApiError(422, 'validation_error', 'The request violates a database constraint.')

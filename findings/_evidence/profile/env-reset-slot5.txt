@@ -1,0 +1,30 @@
+
+> next-neon-template@0.1.0 env:reset C:\Users\Ollie Signorini\orca\workspaces\next-neon-template\neon-profile
+> node scripts/factory/factory.mjs env:reset
+
+ Network next-neon-template-s5_default Creating 
+ Volume next-neon-template-s5_pgdata Creating 
+ Volume next-neon-template-s5_pgdata Creating 
+ Network next-neon-template-s5_default Creating 
+ Volume next-neon-template-s5_pgdata Created 
+ Volume next-neon-template-s5_pgdata Created 
+ Network next-neon-template-s5_default Created 
+ Network next-neon-template-s5_default Created 
+ Container next-neon-template-s5-postgres-1 Creating 
+ Container next-neon-template-s5-mailpit-1 Creating 
+ Container next-neon-template-s5-mailpit-1 Created 
+ Container next-neon-template-s5-postgres-1 Created 
+ Container next-neon-template-s5-postgres-1 Starting 
+ Container next-neon-template-s5-mailpit-1 Starting 
+ Container next-neon-template-s5-postgres-1 Started 
+ Container next-neon-template-s5-mailpit-1 Started 
+ Container next-neon-template-s5-mailpit-1 Waiting 
+ Container next-neon-template-s5-postgres-1 Waiting 
+ Container next-neon-template-s5-mailpit-1 Healthy 
+ Container next-neon-template-s5-postgres-1 Healthy 
+factory: slot 5 up -> {"WEB_PORT":3500,"PG_PORT":5932,"SMTP_PORT":1525,"MAIL_UI_PORT":8525}
+db:migrate: applied migrations (pg driver)
+seed: demo user created
+seed:   email    demo@demo.test
+seed:   password demo-password-123
+seed:   notes    4 (draft / published / archived / long body)

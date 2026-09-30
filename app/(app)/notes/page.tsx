@@ -1,12 +1,26 @@
+import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { getAuthedServerClient } from '@/lib/api/auth'
-import { listNotes } from '@/lib/notes/service'
+import { getAuthedServerUser } from '@/lib/auth/session'
+import { getDb } from '@/lib/db'
 import { paginationQuerySchema } from '@/lib/api/pagination'
+import { listNotes } from '@/lib/notes/service'
 import { NoteForm } from '@/app/(app)/notes/note-form'
 
-export default async function NotesPage() {
-  const { supabase } = await getAuthedServerClient()
-  const { data: notes } = await listNotes(supabase, paginationQuerySchema.parse({}))
+const PAGE_SIZE = 10
+
+export default async function NotesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cursor?: string }>
+}) {
+  const { cursor } = await searchParams
+  const user = await getAuthedServerUser()
+  const { data: notes, next_cursor } = await listNotes(
+    getDb(),
+    user.id,
+    paginationQuerySchema.parse({ cursor, limit: PAGE_SIZE })
+  )
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -17,17 +31,30 @@ export default async function NotesPage() {
           <p className="text-sm text-muted-foreground">No notes yet.</p>
         ) : (
           notes.map((note) => (
-            <Card key={note.id} data-testid="note-item">
-              <CardHeader>
-                <CardTitle>{note.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{note.body}</p>
-              </CardContent>
-            </Card>
+            <Link key={note.id} href={`/notes/${note.id}`} data-testid="note-item">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>{note.title}</CardTitle>
+                    <Badge variant="secondary">{note.status}</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="line-clamp-2 text-sm text-muted-foreground">{note.body}</p>
+                </CardContent>
+              </Card>
+            </Link>
           ))
         )}
       </div>
+      {next_cursor ? (
+        <Link
+          href={`/notes?cursor=${encodeURIComponent(next_cursor)}`}
+          className="text-sm text-primary"
+        >
+          Older notes
+        </Link>
+      ) : null}
     </div>
   )
 }
