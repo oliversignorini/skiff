@@ -1,5 +1,8 @@
-# Generated/hashed files that must never be reformatted by a platform-specific
-# line-ending conversion: api:check byte-compares openapi.json, and Drizzle
-# migrations are committed SQL that must be identical on every OS.
+# Normalize every text file to LF in the repo AND in working copies, whatever the
+# clone's core.autocrlf says: Prettier (endOfLine lf), api:check (byte-compares
+# openapi.json) and Drizzle migrations all need identical bytes on every OS.
+* text=auto eol=lf
 openapi.json text eol=lf
 drizzle/** text eol=lf
+*.png binary
+*.ico binary
