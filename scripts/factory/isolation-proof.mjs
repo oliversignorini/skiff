@@ -112,7 +112,9 @@ try {
     console.log(`  health          : exit ${health.status} ${health.stdout.trim()}`)
     console.log(`  database        : ${info.db} (server port ${info.server_port})`)
     console.log(`  users in db     : ${users.rows[0].n}`)
-    console.log(`  dev server RAM  : ${treeMemoryMb(children[slots.indexOf(slot)].pid)} MB (process tree)`)
+    console.log(
+      `  dev server RAM  : ${treeMemoryMb(children[slots.indexOf(slot)].pid)} MB (process tree)`
+    )
   }
 
   // A row written through slot A's app must not exist in slot B's database.
