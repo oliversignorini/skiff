@@ -4,15 +4,18 @@
 //
 //   pnpm ci:local          (reads FACTORY_SLOT, default 0)
 //
-// Take the machine e2e lock around this if other agents share the host
-// (see AGENTS.md); the e2e gate is the heavy one.
+// The e2e gate takes the machine-wide e2e lock itself (scripts/factory/lock.mjs,
+// see AGENTS.md), so a `pnpm ci:local` and any other agent's e2e never overlap.
 import { spawnSync } from 'node:child_process'
 
-const GATES = [
+export const GATES = [
+  // First, so a lockfile that does not match package.json fails before anything runs.
+  ['install', ['pnpm', 'install', '--frozen-lockfile']],
   ['lint', ['pnpm', 'lint']],
   ['typecheck', ['pnpm', 'typecheck']],
   ['test:unit', ['pnpm', 'test:unit']],
   ['api:check', ['pnpm', 'api:check']],
+  ['db:check', ['pnpm', 'db:check']],
   ['env:reset', ['pnpm', 'env:reset']],
   ['test:db', ['pnpm', 'test:db']],
   ['build', ['pnpm', 'build']],
