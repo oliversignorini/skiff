@@ -60,6 +60,17 @@ export async function revokeAccessToken(db: Db, userId: string, id: string): Pro
   return toApi(row)
 }
 
+/** Revokes every live token of one user (already-revoked ones keep their
+ * original revocation time). Used when the password is reset: a token is a
+ * credential that outlives the password, so a reset that only killed sessions
+ * would leave a compromised account reachable. */
+export async function revokeAllAccessTokens(db: Db, userId: string): Promise<void> {
+  await db
+    .update(accessTokens)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(accessTokens.userId, userId), isNull(accessTokens.revokedAt)))
+}
+
 /** Resolves a Bearer secret to its owner, or null if unknown/revoked. */
 export async function authenticateAccessToken(
   db: Db,
