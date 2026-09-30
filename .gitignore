@@ -12,7 +12,7 @@ playwright-report/
 test-results/
 
 # next.js
-/.next/
+/.next*/
 /out/
 
 # production
@@ -30,15 +30,12 @@ yarn-error.log*
 # local env files
 .env*.local
 
-# software factory: per-slot Supabase satellite projects + dev logs
+# software factory: per-slot state (dev logs, auth secret)
 /.factory/
 
 # impeccable hook cache
 .impeccable/hook.cache.json
 
-# supabase local dev
-supabase/.temp/
-supabase/.branches/
 
 # vercel
 .vercel
@@ -57,3 +54,6 @@ icons-page.png
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# env files: only the example is committed
+!.env.example

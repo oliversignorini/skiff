@@ -5,14 +5,19 @@
 import { registry } from '@/lib/openapi/registry'
 import { commonErrorResponses, errorResponse, idempotencyKeyHeader } from '@/lib/openapi/common'
 import { paginationQuerySchema } from '@/lib/api/pagination'
-import { createNoteSchema, noteSchema, notesPageSchema } from '@/lib/notes/schemas'
+import {
+  createNoteSchema,
+  listNotesQuerySchema,
+  noteSchema,
+  notesPageSchema,
+} from '@/lib/notes/schemas'
 
 registry.registerPath({
   method: 'get',
   path: '/api/v1/notes',
   summary: "List the caller's notes, newest first",
   security: [{ bearerAuth: [] }],
-  request: { query: paginationQuerySchema },
+  request: { query: paginationQuerySchema.extend(listNotesQuerySchema.shape) },
   responses: {
     200: {
       description:
@@ -37,9 +42,7 @@ registry.registerPath({
       description: 'The created note',
       content: { 'application/json': { schema: noteSchema } },
     },
-    409: errorResponse(
-      'Idempotency-Key reused with a different body, or a request with it is still in flight'
-    ),
+    409: errorResponse('Idempotency-Key reused with a different body'),
     ...commonErrorResponses,
   },
 })

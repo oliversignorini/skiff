@@ -68,7 +68,14 @@ async function main() {
   registry.registerComponent('securitySchemes', 'bearerAuth', {
     type: 'http',
     scheme: 'bearer',
-    description: 'Supabase access token, or use the browser session cookie instead.',
+    description:
+      'Personal access token (nnt_...) created in Settings, or use the browser session cookie instead.',
+  })
+  registry.registerComponent('securitySchemes', 'cookieAuth', {
+    type: 'apiKey',
+    in: 'cookie',
+    name: 'better-auth.session_token',
+    description: 'The Better Auth browser session. Token management requires this, not a token.',
   })
 
   const routeDefs = registry.definitions.filter(
@@ -103,7 +110,7 @@ async function main() {
   const document = generator.generateDocument({
     openapi: '3.1.0',
     info: {
-      title: 'nextjs-template API',
+      title: 'next-neon-template API',
       version: '1.0.0',
       description:
         'Every capability the UI has, exposed as a versioned HTTP JSON API for agents and MCP clients.',

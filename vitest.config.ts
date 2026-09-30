@@ -8,7 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./test/setup.ts'],
-    exclude: ['node_modules', 'e2e', 'supabase/tests'],
+    exclude: ['node_modules', 'e2e', 'test/db', '.next*'],
   },
   resolve: {
     alias: {

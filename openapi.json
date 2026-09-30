@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "nextjs-template API",
+    "title": "next-neon-template API",
     "version": "1.0.0",
     "description": "Every capability the UI has, exposed as a versioned HTTP JSON API for agents and MCP clients."
   },
@@ -15,7 +15,13 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Supabase access token, or use the browser session cookie instead."
+        "description": "Personal access token (nnt_...) created in Settings, or use the browser session cookie instead."
+      },
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token",
+        "description": "The Better Auth browser session. Token management requires this, not a token."
       }
     },
     "schemas": {
@@ -49,25 +55,43 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "format": "uuid"
+            "type": "string"
           },
           "email": {
             "type": "string",
             "format": "email"
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "admin",
-              "member"
-            ]
+          "name": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "email",
-          "role"
+          "name"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "db": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "db"
+        ]
+      },
+      "NoteStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
         ]
       },
       "Note": {
@@ -78,8 +102,7 @@
             "format": "uuid"
           },
           "user_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": "string"
           },
           "title": {
             "type": "string",
@@ -89,7 +112,14 @@
           "body": {
             "type": "string"
           },
+          "status": {
+            "$ref": "#/components/schemas/NoteStatus"
+          },
           "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
             "type": "string",
             "format": "date-time"
           }
@@ -99,7 +129,9 @@
           "user_id",
           "title",
           "body",
-          "created_at"
+          "status",
+          "created_at",
+          "updated_at"
         ]
       },
       "NotesPage": {
@@ -135,19 +167,155 @@
             "type": "string",
             "maxLength": 10000,
             "default": ""
+          },
+          "status": {
+            "$ref": "#/components/schemas/NoteStatus"
           }
         },
         "required": [
           "title"
+        ]
+      },
+      "UpdateNoteInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "status": {
+            "$ref": "#/components/schemas/NoteStatus"
+          }
+        }
+      },
+      "AccessToken": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "created_at",
+          "last_used_at",
+          "revoked_at"
+        ]
+      },
+      "CreatedAccessToken": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccessToken"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "description": "The secret. Shown once; only its hash is stored."
+              }
+            },
+            "required": [
+              "token"
+            ]
+          }
+        ]
+      },
+      "AccessTokensList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessToken"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreateAccessTokenInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name"
         ]
       }
     },
     "parameters": {}
   },
   "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Liveness plus a database round trip. No authentication.",
+        "responses": {
+          "200": {
+            "description": "Serving; the database answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
-        "summary": "The caller's own profile (id, email, role) -- API parity with the UI's role-aware nav",
+        "summary": "The caller's own profile -- API parity with the UI's account header",
         "security": [
           {
             "bearerAuth": []
@@ -209,7 +377,7 @@
     },
     "/api/v1/notes/{id}": {
       "get": {
-        "summary": "Get a single note",
+        "summary": "Get one of the caller's notes",
         "security": [
           {
             "bearerAuth": []
@@ -258,7 +426,97 @@
             }
           },
           "404": {
-            "description": "Not found",
+            "description": "No such note for the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update one of the caller's notes (title, body, status)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such note for the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -290,7 +548,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a note (owner only -- RLS denies other roles/users)",
+        "summary": "Delete one of the caller's notes",
         "security": [
           {
             "bearerAuth": []
@@ -332,7 +590,7 @@
             }
           },
           "404": {
-            "description": "Not found, or not visible/writable to the caller",
+            "description": "No such note for the caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -390,6 +648,14 @@
             },
             "required": false,
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/NoteStatus"
+            },
+            "required": false,
+            "name": "status",
             "in": "query"
           }
         ],
@@ -508,7 +774,221 @@
             }
           },
           "409": {
-            "description": "Idempotency-Key reused with a different body, or a request with it is still in flight",
+            "description": "Idempotency-Key reused with a different body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "summary": "List the caller's personal access tokens (session cookie only)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tokens, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokensList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a personal access token (session cookie only). The secret is returned once.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessTokenInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The token, including its secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAccessToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}": {
+      "delete": {
+        "summary": "Revoke one of the caller's personal access tokens (session cookie only)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such token for the caller",
             "content": {
               "application/json": {
                 "schema": {

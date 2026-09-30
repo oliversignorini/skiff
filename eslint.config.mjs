@@ -6,7 +6,14 @@ import { plugin as shadcn } from '@shadcn/lint'
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'openapi.json', '.factory/**']),
+  globalIgnores([
+    '.next*/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+    'openapi.json',
+    '.factory/**',
+  ]),
   // Design-system guard (software-factory profile): app code composes
   // components/ui + the theme tokens in app/globals.css instead of
   // restyling them or reaching for raw colours / arbitrary values.
@@ -30,31 +37,23 @@ const eslintConfig = defineConfig([
       'shadcn/require-static-classes': 'error',
     },
   },
-  // API-first guard: no client-side Supabase data access. Everything goes
-  // through a service function, called from a Server Component/Action
-  // (cookie session) or app/api/v1 (cookie or Bearer) -- see AGENTS.md.
+  // API-first guard: no data access outside the service layer. Queries live in
+  // lib/<domain>/service.ts (every one scoped by user_id) and are called from
+  // a Server Component/Action (cookie session) or app/api/v1 (cookie or
+  // Bearer token). Pages and handlers may call getDb() to pass a handle to a
+  // service, but never import the ORM, the driver or the schema -- see AGENTS.md.
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
-    // The only sanctioned callers of the Supabase SDKs directly: the client
-    // factories themselves, the API-auth helper that builds a bearer-scoped
-    // client, every service.ts (typed on SupabaseClient<Database>, but the
-    // client itself is always passed in, never created), and the seed
-    // script (runs outside the app, over the Admin API).
-    ignores: ['lib/supabase/**', 'lib/api/auth.ts', 'lib/*/service.ts', 'scripts/**'],
+    ignores: ['lib/**', 'scripts/**', 'test/**', 'drizzle.config.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
+          patterns: [
             {
-              name: '@supabase/supabase-js',
+              group: ['drizzle-orm', 'drizzle-orm/*', 'pg', '@neondatabase/*', '@/lib/db/schema'],
               message:
-                'No client-side Supabase access. Add/extend a lib/<domain>/service.ts instead.',
-            },
-            {
-              name: '@supabase/ssr',
-              message:
-                'No client-side Supabase access. Add/extend a lib/<domain>/service.ts instead.',
+                'No direct database access here. Add/extend a lib/<domain>/service.ts instead.',
             },
           ],
         },

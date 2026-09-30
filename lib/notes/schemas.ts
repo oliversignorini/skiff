@@ -1,14 +1,19 @@
 import { z } from 'zod'
+import { NOTE_STATUSES } from '@/lib/db/schema'
 import { registry } from '@/lib/openapi/registry'
+
+export const noteStatusSchema = registry.register('NoteStatus', z.enum(NOTE_STATUSES))
 
 export const noteSchema = registry.register(
   'Note',
   z.object({
     id: z.uuid(),
-    user_id: z.uuid(),
+    user_id: z.string(),
     title: z.string().min(1).max(200),
     body: z.string(),
+    status: noteStatusSchema,
     created_at: z.iso.datetime(),
+    updated_at: z.iso.datetime(),
   })
 )
 
@@ -25,8 +30,27 @@ export const createNoteSchema = registry.register(
   z.object({
     title: z.string().min(1).max(200),
     body: z.string().max(10_000).default(''),
+    status: noteStatusSchema.default('draft'),
   })
 )
 
+export const updateNoteSchema = registry.register(
+  'UpdateNoteInput',
+  z
+    .object({
+      title: z.string().min(1).max(200),
+      body: z.string().max(10_000),
+      status: noteStatusSchema,
+    })
+    .partial()
+    .refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update.' })
+)
+
+export const listNotesQuerySchema = z.object({
+  status: noteStatusSchema.optional(),
+})
+
 export type CreateNoteInput = z.infer<typeof createNoteSchema>
+export type UpdateNoteInput = z.infer<typeof updateNoteSchema>
 export type Note = z.infer<typeof noteSchema>
+export type NoteStatus = z.infer<typeof noteStatusSchema>

@@ -1,33 +1,28 @@
 import { redirect } from 'next/navigation'
-import { Badge } from '@/components/ui/badge'
+import { signOut } from '@/app/(auth)/actions'
+import { AppNav } from '@/app/(app)/nav'
 import { Button } from '@/components/ui/button'
-import { getAuthedServerClient } from '@/lib/api/auth'
-import { getOwnProfile } from '@/lib/profiles/service'
-import { signOut } from '@/app/(app)/actions'
+import { getAuthedServerUser, type AuthedUser } from '@/lib/auth/session'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  let supabase, user
+  let user: AuthedUser
   try {
-    ;({ supabase, user } = await getAuthedServerClient())
+    user = await getAuthedServerUser()
   } catch {
-    redirect('/login')
+    redirect('/sign-in')
   }
-  const profile = await getOwnProfile(supabase, user.id)
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex items-center justify-between border-b px-6 py-4">
-        <nav className="flex items-center gap-4">
-          <span className="font-semibold">notes</span>
-          {profile.role === 'admin' ? (
-            <a href="/notes" className="text-sm text-muted-foreground hover:text-foreground">
-              All notes (admin)
-            </a>
-          ) : null}
-        </nav>
+      <header className="flex items-center justify-between gap-4 border-b px-4 py-3">
+        <div className="flex items-center gap-6">
+          <span className="font-semibold">Notes</span>
+          <AppNav variant="top" />
+        </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">{profile.email}</span>
-          <Badge variant="secondary">{profile.role}</Badge>
+          <span className="hidden text-sm text-muted-foreground md:inline" data-testid="user-email">
+            {user.email}
+          </span>
           <form action={signOut}>
             <Button type="submit" variant="outline" size="sm">
               Sign out
@@ -35,7 +30,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </form>
         </div>
       </header>
-      <main className="flex-1 p-6">{children}</main>
+      <main className="flex-1 p-4 pb-24 md:pb-6">{children}</main>
+      <AppNav variant="bottom" />
     </div>
   )
 }
