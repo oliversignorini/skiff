@@ -98,6 +98,9 @@ copy its shape, not its content. `lib/tokens/` is the second example.
   `x-forwarded-for` (Vercel sets it); a request with no valid IP shares one
   bucket, so tests and e2e give every client its own address (`randomIp()`).
   It is a per-IP limit: a botnet spread across many IPs is not stopped by it.
+- **Sign-up is an allowlist:** `AUTH_ALLOWED_EMAILS` (required in production,
+  unset/empty there refuses every sign-up; open outside production). Enforced
+  by `databaseHooks.user.create.before` in `lib/auth/auth.ts`.
 - Password reset revokes the user's sessions **and** all their personal access
   tokens (a token outlives the password, so it must not survive a reset).
 - `proxy.ts` is an optimistic redirect only (cookie present?). The real check

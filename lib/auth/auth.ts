@@ -1,12 +1,21 @@
 import { betterAuth } from 'better-auth'
+import { APIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { nextCookies } from 'better-auth/next-js'
+import {
+  assertAuthSecret,
+  buildBaseURL,
+  isEmailAllowed,
+  resolveAllowedEmails,
+} from '@/lib/auth/config'
 import { getDb, type Db } from '@/lib/db'
 import * as schema from '@/lib/db/schema'
 import { sendMail, type Mail } from '@/lib/mail'
 import { revokeAllAccessTokens } from '@/lib/tokens/service'
 
 const DAY = 60 * 60 * 24
+
+export const SIGN_UP_CLOSED = 'Sign-up is closed'
 
 /** Per client IP, per endpoint, counted in the database. Tight on the paths
  * that can be brute-forced or used to send mail; the default covers the rest. */
@@ -21,15 +30,37 @@ export const RATE_LIMITS = {
 export type CreateAuthOptions = {
   baseURL?: string
   secret?: string
+  /** Sign-up allowlist. null = open. Default: AUTH_ALLOWED_EMAILS (open outside
+   * production when unset; in production unset or empty refuses every sign-up). */
+  allowedEmails?: string[] | null
   /** Tests inject a capturing sender; the app uses lib/mail (Resend or SMTP). */
   sendMail?: (mail: Mail) => Promise<void>
 }
 
 export function createAuth(db: Db, options: CreateAuthOptions = {}) {
   const send = options.sendMail ?? sendMail
+  const secret = options.secret ?? process.env.BETTER_AUTH_SECRET
+  assertAuthSecret(secret, process.env.NODE_ENV)
+  const allowedEmails =
+    options.allowedEmails !== undefined
+      ? options.allowedEmails && options.allowedEmails.map((e) => e.trim().toLowerCase())
+      : resolveAllowedEmails(process.env)
   return betterAuth({
-    baseURL: options.baseURL ?? process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL,
-    secret: options.secret ?? process.env.BETTER_AUTH_SECRET,
+    // Dynamic form so Vercel preview deployments work: exact hosts only.
+    baseURL: options.baseURL ?? buildBaseURL(process.env),
+    secret,
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (newUser) => {
+            if (!isEmailAllowed(newUser.email, allowedEmails)) {
+              throw new APIError('FORBIDDEN', { message: SIGN_UP_CLOSED })
+            }
+            return { data: newUser }
+          },
+        },
+      },
+    },
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: {
       enabled: true,

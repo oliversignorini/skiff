@@ -157,6 +157,7 @@ export function SignUpForm() {
     if (!parsed.success) return { error: firstIssue(parsed.error) }
 
     const { error } = await authClient.signUp.email(parsed.data)
+    if (error?.status === 403) return { error: 'Sign-up is closed. This app is invite-only.' }
     if (error) return { error: authErrorMessage(error) }
     router.push('/notes')
     router.refresh()

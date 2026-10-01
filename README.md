@@ -100,11 +100,29 @@ variables (Production, and Preview if you use it):
 | Variable              | Value                                                                      |
 | --------------------- | -------------------------------------------------------------------------- |
 | `DATABASE_URL`        | Neon **pooled** connection string                                          |
-| `BETTER_AUTH_SECRET`  | `openssl rand -base64 32` (required in production)                         |
-| `BETTER_AUTH_URL`     | Your production origin, e.g. `https://notes.example.com`                   |
+| `BETTER_AUTH_SECRET`  | `openssl rand -base64 32` (required in production, at least 32 chars)      |
+| `AUTH_ALLOWED_EMAILS` | Comma-separated emails allowed to sign up (**required in production**)     |
+| `BETTER_AUTH_URL`     | Your production origin, e.g. `https://app.example.com`                     |
 | `NEXT_PUBLIC_APP_URL` | Same origin (used in password-reset links)                                 |
 | `RESEND_API_KEY`      | Resend API key. With it set, mail goes through Resend instead of SMTP      |
 | `MAIL_FROM`           | Sender on a domain verified in Resend, e.g. `Notes <no-reply@example.com>` |
+
+**Sign-up is closed by default in production.** Only emails in
+`AUTH_ALLOWED_EMAILS` (comma-separated, trimmed, case-insensitive) can create
+an account; unset or empty refuses every sign-up. Outside production, with it
+unset, sign-up stays open so dev, test and e2e work. Existing users can still
+sign in.
+
+**Secret rule.** In production the app refuses to start auth if
+`BETTER_AUTH_SECRET` is missing or shorter than 32 characters.
+
+**Preview deployments.** Better Auth trusts the exact hosts of
+`BETTER_AUTH_URL`, `VERCEL_URL` (this deployment) and `VERCEL_BRANCH_URL`
+(this branch's alias), so Vercel previews sign in on their own URL. There is
+no `*.vercel.app` wildcard (it would trust other people's apps). Protocol is
+taken from the request (http for localhost, https otherwise). Previews need
+`AUTH_ALLOWED_EMAILS` and `BETTER_AUTH_SECRET` set for the Preview environment
+too, and share the database they are pointed at.
 
 The Neon serverless driver is picked automatically for `*.neon.tech` URLs
 (`DB_DRIVER=neon` forces it; `DB_DRIVER=pg` forces `pg`). Leave `SMTP_*`
