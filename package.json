@@ -1,5 +1,5 @@
 {
-  "name": "next-neon-template",
+  "name": "skiff",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@9.5.0",
@@ -7,9 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "bootstrap": "pnpm install && node scripts/factory/factory.mjs env:reset",
     "dev": "next dev",
-    "dev:slot": "node scripts/factory/factory.mjs dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . && prettier --check .",
@@ -20,24 +18,19 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
-    "test:db": "node scripts/factory/factory.mjs test:db",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
-    "e2e": "node scripts/factory/factory.mjs e2e",
-    "e2e:baseline": "node scripts/factory/factory.mjs e2e e2e/skeleton.spec.ts e2e/password-reset.spec.ts e2e/api.spec.ts e2e/access.spec.ts e2e/rate-limit.spec.ts e2e/pwa.spec.ts",
-    "env": "node scripts/factory/factory.mjs env",
-    "env:up": "node scripts/factory/factory.mjs env:up",
-    "env:down": "node scripts/factory/factory.mjs env:down",
-    "env:reset": "node scripts/factory/factory.mjs env:reset",
-    "health": "node scripts/factory/factory.mjs health",
-    "ci:local": "node scripts/factory/ci-local.mjs",
     "design:check": "npx --yes impeccable@4.1.0 detect --json app components",
     "api:check": "tsx scripts/openapi/generate.ts --check",
     "api:generate": "tsx scripts/openapi/generate.ts",
+    "env:up": "docker compose up -d --wait",
+    "env:down": "docker compose down -v --remove-orphans",
+    "env:reset": "docker compose down -v --remove-orphans && docker compose up -d --wait && pnpm db:migrate && pnpm db:seed",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db/migrate.ts",
-    "db:seed": "tsx scripts/db/seed.ts",
-    "icons:generate": "node scripts/pwa/generate-icons.mjs",
-    "db:check": "node scripts/factory/db-check.mjs"
+    "db:seed": "tsx --conditions=react-server scripts/db/seed.ts",
+    "db:check": "node scripts/db/check.mjs",
+    "icons:generate": "node scripts/pwa/generate-icons.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

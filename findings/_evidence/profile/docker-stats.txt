@@ -1,5 +1,0 @@
-NAME                               MEM USAGE / LIMIT     CPU %
-next-neon-template-s5-postgres-1   44.91MiB / 15.62GiB   4.64%
-next-neon-template-s5-mailpit-1    7.438MiB / 15.62GiB   0.00%
-next-neon-template-s4-postgres-1   44.48MiB / 15.62GiB   0.02%
-next-neon-template-s4-mailpit-1    7.344MiB / 15.62GiB   0.00%

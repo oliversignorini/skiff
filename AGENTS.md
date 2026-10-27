@@ -1,9 +1,8 @@
 # AGENTS.md
 
 Next.js 16 + Postgres (local Docker, Neon in production) + self-hosted Better
-Auth + Drizzle SaaS starter: the `next-neon-vercel` profile of the software
-factory. This file is the short version an agent needs before writing a line
-here; `CLAUDE.md` points here.
+Auth + Drizzle SaaS starter. This file is the short version an agent needs
+before writing a line here; `CLAUDE.md` points here.
 
 ## API-first (non-negotiable)
 
@@ -14,7 +13,7 @@ the versioned HTTP API always has parity with the UI.
 
 - **API/UI parity rule:** if the UI can do it, the API can, and the reverse.
   A new capability ships as service function + API route + UI (or an explicit
-  note in the PR why one side does not apply) + an `e2e:baseline` case.
+  note in the PR why one side does not apply) + an e2e case.
 - No business logic in Postgres (no RPC, triggers or functions holding rules).
   The database stores data and enforces constraints (CHECK, FK, UNIQUE) only.
 - No database access outside the service layer. `eslint` blocks importing
@@ -64,8 +63,8 @@ lib/<domain>/
 └── *.test.ts         # DB-free unit tests (pure helpers, schemas)
 ```
 
-`lib/notes/` is the reference slice (the walking-skeleton demo resource) --
-copy its shape, not its content. `lib/tokens/` is the second example.
+`lib/notes/` is the reference domain (the demo resource) -- copy its shape,
+not its content. `lib/tokens/` is the second example.
 
 ## Data & access control
 
@@ -117,74 +116,39 @@ copy its shape, not its content. `lib/tokens/` is the second example.
   Pool, real transactions) when `DATABASE_URL` is a `*.neon.tech` URL or
   `DB_DRIVER=neon`, and `pg` otherwise. Same Drizzle code either way.
 - **Email:** `lib/mail` sends through Resend when `RESEND_API_KEY` is set,
-  otherwise SMTP (Mailpit in the slot's compose). Factory commands strip
-  `RESEND_API_KEY`, so a slot never emails for real.
+  otherwise SMTP (Mailpit in `docker-compose.yml`). Leave `RESEND_API_KEY`
+  unset locally so development never emails for real.
 
-## Software-factory profile (`next-neon-vercel`)
+## Commands
 
-Agents in a factory worktree use these commands, never the raw ones, because
-every command is scoped to the worktree's `FACTORY_SLOT`.
+| Command                    | What it does                                                                |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `pnpm install`             | Install dependencies (pnpm, frozen lockfile in CI)                          |
+| `pnpm env:up` / `env:down` | Start / stop-and-delete-volumes the local Postgres + Mailpit                |
+| `pnpm env:reset`           | Recreate the local services, run Drizzle migrations, seed demo user + notes |
+| `pnpm dev`                 | `next dev`                                                                  |
+| `pnpm lint`                | ESLint (incl. `@shadcn/lint`) + Prettier check                              |
+| `pnpm typecheck`           | `tsc --noEmit`                                                              |
+| `pnpm test:unit`           | Vitest, DB-free                                                             |
+| `pnpm test:db`             | Vitest against local Postgres: migrations from zero, constraints, access    |
+| `pnpm test:e2e`            | Playwright (start `pnpm dev` yourself first)                                |
+| `pnpm design:check`        | impeccable design detector over `app` and `components`                      |
+| `pnpm api:check`           | Regenerate `openapi.json` and fail on drift / unregistered routes           |
+| `pnpm db:check`            | Fail if `lib/db/schema.ts` has no committed migration                       |
+| `pnpm db:generate`         | `drizzle-kit generate`: new SQL migration from `lib/db/schema.ts`           |
+| `pnpm db:migrate`          | Apply `drizzle/` to `DATABASE_URL` (local or Neon)                          |
 
-| Command                     | What it does                                                                  |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `pnpm bootstrap`            | Install deps, bring up this slot's Postgres + Mailpit, migrate + seed         |
-| `pnpm env:up` / `env:down`  | Start / stop-and-delete-volumes this slot's compose project                   |
-| `pnpm env:reset`            | Drop + recreate the slot DB, run Drizzle migrations, seed demo user + notes   |
-| `pnpm dev:slot`             | `next dev` on this slot's port                                                |
-| `pnpm health`               | Exit 0 when `GET /api/v1/health` on this slot is 200 with a DB round trip     |
-| `pnpm lint`                 | ESLint (incl. `@shadcn/lint`) + Prettier check                                |
-| `pnpm typecheck`            | `tsc --noEmit`                                                                |
-| `pnpm test:unit`            | Vitest, DB-free                                                               |
-| `pnpm test:db`              | Vitest against the slot's Postgres: migrations from zero, constraints, access |
-| `pnpm e2e` / `e2e:baseline` | Playwright against this slot (starts `dev:slot` if it is not running)         |
-| `pnpm design:check`         | impeccable design detector over `app` and `components`                        |
-| `pnpm api:check`            | Regenerate `openapi.json` and fail on drift / unregistered routes             |
-| `pnpm ci:local`             | **Local CI**: every gate in order, stop at the first failure, lockfile check  |
-| `pnpm db:generate`          | `drizzle-kit generate`: new SQL migration from `lib/db/schema.ts`             |
-| `pnpm db:migrate`           | Apply `drizzle/` to `DATABASE_URL` (local or Neon)                            |
+**CI.** `.github/workflows/ci.yml` runs lint, typecheck and unit tests on
+pushes to `main` and on every pull request. Nothing that needs a database or a
+browser runs there: run `pnpm test:db`, `pnpm test:e2e`, `pnpm api:check`,
+`pnpm db:check` and `pnpm build` locally before opening a PR, and commit
+`pnpm-lock.yaml` with any dependency change.
 
-**Local CI = `pnpm ci:local`.** There are no GitHub Actions
-(`.github/workflows` must not exist; `test/guards.test.ts` enforces it). Gate
-order: `install --frozen-lockfile` -> `lint` -> `typecheck` -> `test:unit` ->
-`api:check` -> `db:check` (schema vs committed migrations) -> `env:reset` ->
-`test:db` -> `build` -> `e2e:baseline` -> `design:check`, then it fails if
-`pnpm-lock.yaml` differs from `HEAD` (commit the lockfile with the dependency
-change). It prints which gate failed and stops there. Run it before opening
-a PR and put the output in `findings/_evidence/`.
-
-**Slots.** `FACTORY_SLOT` (0-9, default 0) is set by the factory chair per
-worktree. Every port is its default + `slot*100` (`node
-scripts/factory/factory.mjs ports`): web `3000`, Postgres `5432`, Mailpit SMTP
-`1025`, Mailpit UI `8025`. The compose project is `<repo>-s<slot>`
-(`next-neon-template-s4`), so two slots never share a container, volume or
-port. `next dev` writes to `.next-s<slot>` so two slots can run from one
-worktree. `.env.local` is generated (`managed-by` header); never hand-edit it.
-The factory scripts put the slot's variables in the child process env, which
-wins over `.env.local`.
-
-**Factory workflow.** isolate (`FACTORY_SLOT` + `pnpm env:up`) -> build the
-slice -> checks (`pnpm ci:local`) -> proof (evidence in `findings/_evidence/`)
--> PR. Never work on `main` directly; never skip a hook.
-
-**Machine resources.** Only one Playwright run at a time across every agent
-worktree on the host. `pnpm e2e`, `pnpm e2e:baseline` and the e2e gate of
-`pnpm ci:local` take the lock themselves (`scripts/factory/lock.mjs`), wait
-for it, and release it in `finally`, on Ctrl-C/SIGTERM and on exit. Do not wrap
-them in anything.
-
-- Lock path: `C:\Users\Ollie Signorini\orca\workspaces\.e2e-lock`
-  (`<home>\orca\workspaces\.e2e-lock`). Override with `FACTORY_E2E_LOCK`.
-- It is a directory made with an atomic `mkdir`, so a manual holder
-  (`until mkdir "C:/Users/Ollie Signorini/orca/workspaces/.e2e-lock"
-2>/dev/null; do sleep 20; done`, then `rmdir` right after) and the scripts
-  exclude each other. The scripts write `owner.json` (pid, cwd) inside it.
-- A lock whose owner pid is dead, or with no owner file and older than
-  `FACTORY_E2E_LOCK_STALE_MIN` (default 60) minutes, is reclaimed, so a killed
-  run never wedges the host.
-- Run `pnpm env:down` when you are not testing.
-- **Never kill processes by image name** (`taskkill /IM node.exe` and friends
-  hit every other agent's servers). Kill by PID only; `factory.mjs` already
-  kills its own dev server by PID tree.
+**Local services.** `docker-compose.yml` runs Postgres 17 and Mailpit on the
+default ports (web 3000, Postgres 5432, Mailpit SMTP 1025, Mailpit UI 8025).
+Copy `.env.example` to `.env.local` before the first run. Never kill processes
+by image name (`taskkill /IM node.exe` and friends hit every other agent's
+servers); kill by PID only.
 
 **Demo data.** `pnpm env:reset` seeds `demo@demo.test` / `demo-password-123`
 with four notes (draft, published, archived, long body). It refuses to run
@@ -208,15 +172,9 @@ nav is a bottom tab bar under `md`, header links from `md` up.
 generated by `pnpm icons:generate` into `public/icons/`. Installable, with no
 service worker and no offline caching (add one per app if it needs it).
 
-**Findings.** Audit findings (review, Playwright/visual, UX, design detector)
-are Markdown files under `findings/<type>/NNNN-<slug>.md` with front matter
-`type, severity (blocking|major|minor), status (open|fixed|wontfix), slice,
-source, evidence`. Evidence goes in `findings/_evidence/`.
-
-**Never**: edit `main` directly, skip a hook, hand-edit `.env.local`, add
-business logic to a route handler/Server Action/SQL instead of a `service.ts`,
-write a query that is not scoped by `user_id`, add RLS or pgTAP, add a GitHub
-Actions workflow, or kill processes by image name.
+**Never**: commit to `main` directly, skip a hook, add business logic to a
+route handler/Server Action/SQL instead of a `service.ts`, write a query that
+is not scoped by `user_id`, add RLS or pgTAP, or kill processes by image name.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
