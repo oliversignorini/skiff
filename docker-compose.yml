@@ -1,5 +1,5 @@
-# Per-slot local services. Always run through `pnpm env:up` (scripts/factory/factory.mjs),
-# which sets the compose project (`<repo>-s<slot>`) and the slot's port variables.
+# Local services for development and `pnpm test:db`: `pnpm env:up` /
+# `pnpm env:down`. Neon is the production database; nothing here runs in CI.
 services:
   postgres:
     image: postgres:17

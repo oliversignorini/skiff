@@ -15,6 +15,6 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // The factory's scripts/factory/factory.mjs starts/stops dev itself
-  // (per-slot ports); Playwright never launches its own webServer.
+  // Start the app yourself (`pnpm dev`) before `pnpm test:e2e`; Playwright
+  // never launches its own webServer.
 })

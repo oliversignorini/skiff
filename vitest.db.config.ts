@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitest/config'
 import { fileURLToPath } from 'node:url'
 
-// `pnpm test:db`: integration tests against the slot's real Postgres. A
-// scratch database is created and migrated from zero in globalSetup, so the
-// dev database is never touched.
+// `pnpm test:db`: integration tests against the local Postgres in
+// docker-compose.yml. A scratch database is created and migrated from zero in
+// globalSetup, so the dev database is never touched.
 export default defineConfig({
   test: {
     environment: 'node',

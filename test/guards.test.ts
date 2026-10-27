@@ -4,11 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = process.cwd()
 
-describe('profile guards', () => {
-  it('has no GitHub Actions workflows: CI is local (pnpm ci:local)', () => {
-    expect(existsSync(join(ROOT, '.github', 'workflows'))).toBe(false)
-  })
-
+describe('stack guards', () => {
   it('has no Supabase left behind', () => {
     expect(existsSync(join(ROOT, 'supabase'))).toBe(false)
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))

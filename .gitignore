@@ -30,9 +30,6 @@ yarn-error.log*
 # local env files
 .env*.local
 
-# software factory: per-slot state (dev logs, auth secret)
-/.factory/
-
 # impeccable hook cache
 .impeccable/hook.cache.json
 

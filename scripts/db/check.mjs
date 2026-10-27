@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// db:check gate: the committed Drizzle migrations must match lib/db/schema.ts.
+// db:check: the committed Drizzle migrations must match lib/db/schema.ts.
 //
 // 1. `drizzle-kit generate` writes a migration if the schema changed since the
 //    last one (a no-op otherwise);

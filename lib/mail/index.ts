@@ -7,7 +7,7 @@ export type MailAdapter = { name: 'resend' | 'smtp'; send: (mail: Mail) => Promi
 const DEFAULT_FROM = 'App <no-reply@localhost>'
 
 /** Resend when RESEND_API_KEY is set (production); otherwise SMTP, which is
- * Mailpit in the slot's compose. */
+ * Mailpit in docker-compose.yml. */
 export function createMailAdapter(
   env: Record<string, string | undefined> = process.env
 ): MailAdapter {
