@@ -1,15 +1,17 @@
 # Contributing
 
-See [`AGENTS.md`](./AGENTS.md) for the service-layer, API-first and
-software-factory conventions this repo follows.
+See [`AGENTS.md`](./AGENTS.md) for the service-layer and API-first conventions
+this repo follows.
 
 ## Dev setup
 
 ```bash
 git clone <repo-url>
-cd next-neon-template
-pnpm bootstrap
-pnpm dev:slot
+cd skiff
+cp .env.example .env.local
+pnpm install
+pnpm env:reset
+pnpm dev
 ```
 
 ## Code standards
@@ -20,16 +22,20 @@ pnpm dev:slot
 - TypeScript strict mode.
 - Business logic lives in `lib/<domain>/service.ts`, never in a route
   handler, Server Action, or the database. Every query is scoped by `user_id`.
+- Conventional commits; branch first, never commit to `main`.
 
 ## PR checklist
 
-`pnpm ci:local` runs all of these in order (there is no GitHub CI):
+CI runs the first three. The rest need a database or a browser, so run them
+locally:
 
 - [ ] `pnpm lint`
 - [ ] `pnpm typecheck`
 - [ ] `pnpm test:unit`
 - [ ] `pnpm api:check` (regenerate with `pnpm api:generate` if it fails)
+- [ ] `pnpm db:check`
 - [ ] `pnpm test:db` (new table or query: constraints + a negative access test)
-- [ ] `pnpm e2e:baseline`
+- [ ] `pnpm test:e2e`
 - [ ] `pnpm design:check`
+- [ ] `pnpm build`
 - [ ] `pnpm-lock.yaml` committed with any dependency change

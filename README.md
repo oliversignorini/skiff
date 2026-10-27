@@ -1,13 +1,12 @@
-# next-neon-template
+# skiff
 
-Template for the software factory's `next-neon-vercel` stack profile
-(ADR-0010): Next.js 16 (App Router), React 19, Tailwind 4 + shadcn/ui,
-Postgres (local Docker per slot, **Neon in production**), self-hosted
+Stack template: Next.js 16 (App Router), React 19, Tailwind 4 + shadcn/ui,
+Postgres (local Docker, **Neon in production**), self-hosted
 [Better Auth](https://www.better-auth.com), Drizzle ORM, and a versioned HTTP
 JSON API with a generated OpenAPI spec. Mobile-first, installable as a PWA.
 
 See [`AGENTS.md`](./AGENTS.md) for the conventions, the service-layer rules and
-the factory commands. This file is the quick start and the deploy guide.
+the full command list. This file is the quick start and the deploy guide.
 
 ## What is in the box
 
@@ -17,7 +16,7 @@ the factory commands. This file is the quick start and the deploy guide.
   (cursor pagination, `Idempotency-Key`, get/patch/delete) and UI.
 - **Access control:** service layer only, every query scoped by `user_id`,
   covered by negative tests (user B cannot touch user A's rows).
-- **Local services per slot:** Postgres 17 + Mailpit in Docker.
+- **Local services:** Postgres 17 + Mailpit in Docker.
 - **PWA baseline:** `manifest.webmanifest` + icons; no offline caching.
 
 ## Prerequisites
@@ -28,33 +27,33 @@ the factory commands. This file is the quick start and the deploy guide.
 ## Getting started
 
 ```bash
-export FACTORY_SLOT=0   # 0-9; ports are default + slot*100 (skip for slot 0)
-pnpm bootstrap          # install, start Postgres + Mailpit, migrate, seed
-pnpm dev:slot           # http://localhost:3000 (3000 + slot*100)
+cp .env.example .env.local
+pnpm install
+pnpm env:reset   # start Postgres + Mailpit, migrate, seed
+pnpm dev         # http://localhost:3000
 ```
 
-`env:reset` prints the demo login: `demo@demo.test` / `demo-password-123`.
-Mailpit (where password-reset mail lands) is on `http://127.0.0.1:8025`
-(`8025 + slot*100`).
+The seed creates `demo@demo.test` / `demo-password-123`. Mailpit (where
+password-reset mail lands) is on `http://127.0.0.1:8025`.
 
 ## Commands
 
 | Command                                  | What it does                                                   |
 | ---------------------------------------- | -------------------------------------------------------------- |
-| `pnpm bootstrap`                         | Install deps, `env:reset`                                      |
-| `pnpm env:up` / `env:down` / `env:reset` | Start / remove / rebuild this slot's Postgres + Mailpit        |
-| `pnpm dev:slot`                          | `next dev` on this slot's port                                 |
-| `pnpm health`                            | 200 from `GET /api/v1/health` with a DB round trip             |
+| `pnpm env:up` / `env:down` / `env:reset` | Start / remove / rebuild the local Postgres + Mailpit          |
+| `pnpm dev`                               | `next dev`                                                     |
 | `pnpm lint` / `typecheck`                | ESLint + `@shadcn/lint` + Prettier / `tsc --noEmit`            |
-| `pnpm test:unit`                         | Vitest, DB-free                                                |
-| `pnpm test:db`                           | Vitest against the slot's Postgres (migrations, access, etc.)  |
-| `pnpm e2e:baseline`                      | Playwright: browser flows, API-only flows, negative tests      |
+| `pnpm test:unit`                         | Vitest, DB-free (this is what CI runs)                         |
+| `pnpm test:db`                           | Vitest against local Postgres (migrations, access, etc.)       |
+| `pnpm test:e2e`                          | Playwright: browser flows, API-only flows, negative tests      |
 | `pnpm api:generate` / `api:check`        | Write `openapi.json` / fail on drift or unregistered routes    |
+| `pnpm db:check`                          | Fail if the schema has no committed migration                  |
 | `pnpm design:check`                      | impeccable design detector                                     |
-| `pnpm ci:local`                          | Every gate in order + lockfile check (there is no GitHub CI)   |
 | `pnpm db:generate` / `db:migrate`        | New Drizzle SQL migration / apply migrations (direct URL only) |
 
-Every command reads `FACTORY_SLOT` (default 0) and exits non-zero on failure.
+`.github/workflows/ci.yml` runs lint, typecheck and unit tests on `main` and
+on every pull request; everything that needs a database or a browser runs
+locally.
 
 ## Deploy: Vercel + Neon
 
@@ -135,13 +134,12 @@ Sign up on the deployed app, then create a personal access token in
 
 ### Notes
 
-- Vercel and Neon are a manual step after the factory run; the factory loop
-  itself is local and offline-capable.
+- Vercel and Neon are a manual step; development and tests are local and
+  offline-capable.
 - The PWA is installable over HTTPS (Vercel provides it). There is no service
   worker by design.
 
 ## Environment variables
 
-See [`.env.example`](./.env.example). In a factory worktree do not hand-write
-`.env.local`; `pnpm env:up` generates it for the slot. No secrets are
-committed.
+See [`.env.example`](./.env.example): copy it to `.env.local` and fill in what
+you need. No secrets are committed.
