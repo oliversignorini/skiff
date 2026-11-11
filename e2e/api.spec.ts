@@ -43,6 +43,84 @@ test.describe('@baseline notes API (Bearer token, no browser)', () => {
     await Promise.all([agent.dispose(), session.dispose()])
   })
 
+  test('a rich text body (heading, list, link) is saved and read back intact', async () => {
+    const { ctx: session } = await apiSession()
+    const agent = await agentContext((await createToken(session)).token)
+    const content = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Plan' }] },
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'first' }] }],
+            },
+          ],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'the docs',
+              marks: [{ type: 'link', attrs: { href: 'https://example.com/docs' } }],
+            },
+          ],
+        },
+      ],
+    }
+
+    const create = await agent.post('/api/v1/notes', { data: { title: 'rich', content } })
+    expect(create.status(), await create.text()).toBe(201)
+    const note = await create.json()
+    expect(note.content).toEqual(content)
+
+    // Reloaded from the database, through both the item and the list endpoints.
+    expect((await (await agent.get(`/api/v1/notes/${note.id}`)).json()).content).toEqual(content)
+    const { data } = await (await agent.get('/api/v1/notes')).json()
+    expect(data.find((n: { id: string }) => n.id === note.id).content).toEqual(content)
+
+    const plain = await (await agent.post('/api/v1/notes', { data: { title: 'plain' } })).json()
+    expect(plain.content).toBeNull()
+
+    const edited = { type: 'doc', content: [{ type: 'paragraph' }] }
+    const patch = await agent.patch(`/api/v1/notes/${note.id}`, { data: { content: edited } })
+    expect(patch.status(), await patch.text()).toBe(200)
+    expect((await patch.json()).content).toEqual(edited)
+    const cleared = await agent.patch(`/api/v1/notes/${note.id}`, { data: { content: null } })
+    expect((await cleared.json()).content).toBeNull()
+
+    const bad = await agent.post('/api/v1/notes', {
+      data: { title: 'bad', content: { type: 'paragraph' } },
+    })
+    expect(bad.status()).toBe(422)
+    const script = await agent.post('/api/v1/notes', {
+      data: {
+        title: 'xss',
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: 'x',
+                  marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    expect(script.status()).toBe(422)
+
+    await Promise.all([agent.dispose(), session.dispose()])
+  })
+
   test('an Idempotency-Key returns the same note instead of a duplicate', async () => {
     const { ctx: session } = await apiSession()
     const agent = await agentContext((await createToken(session)).token)
