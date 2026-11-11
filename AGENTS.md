@@ -129,7 +129,7 @@ not its content. `lib/tokens/` is the second example.
   create and update: root `{ type: 'doc' }`, unknown keys rejected, at most
   100 000 characters of JSON and 32 levels deep (checked iteratively before
   zod recurses, so a hostile document is a 422, not a stack overflow), and
-  every `href`/`src` in any node or mark `attrs` is `http(s)://`, `mailto:`,
+  every top-level `href`/`src` in a node or mark `attrs` is `http(s)://`, `mailto:`,
   `#anchor` or a same-origin path (`safeNext()`; no `javascript:`, `data:` or
   `//host`). Node and mark _types_ are not restricted; that is
   the editor's job. Reuse the schema for any other rich text field.
