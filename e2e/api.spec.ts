@@ -117,6 +117,7 @@ test.describe('@baseline notes API (Bearer token, no browser)', () => {
       },
     })
     expect(script.status()).toBe(422)
+    expect((await script.json()).error.message).toMatch(/^Unsafe href/)
 
     await Promise.all([agent.dispose(), session.dispose()])
   })
