@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { NOTE_STATUSES } from '@/lib/db/schema'
 import { registry } from '@/lib/openapi/registry'
+import { richTextDocSchema } from '@/lib/rich-text/schemas'
 
 export const noteStatusSchema = registry.register('NoteStatus', z.enum(NOTE_STATUSES))
 
@@ -11,6 +12,7 @@ export const noteSchema = registry.register(
     user_id: z.string(),
     title: z.string().min(1).max(200),
     body: z.string(),
+    content: richTextDocSchema.nullable(),
     status: noteStatusSchema,
     created_at: z.iso.datetime(),
     updated_at: z.iso.datetime(),
@@ -30,6 +32,7 @@ export const createNoteSchema = registry.register(
   z.object({
     title: z.string().min(1).max(200),
     body: z.string().max(10_000).default(''),
+    content: richTextDocSchema.nullable().default(null),
     status: noteStatusSchema.default('draft'),
   })
 )
@@ -40,6 +43,7 @@ export const updateNoteSchema = registry.register(
     .object({
       title: z.string().min(1).max(200),
       body: z.string().max(10_000),
+      content: richTextDocSchema.nullable(),
       status: noteStatusSchema,
     })
     .partial()

@@ -27,6 +27,7 @@ function toApi(row: Row): Note {
     user_id: row.userId,
     title: row.title,
     body: row.body,
+    content: row.content,
     status: row.status as NoteStatus,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
@@ -91,7 +92,13 @@ export async function createNote(
     if (!key) {
       const [row] = await db
         .insert(notes)
-        .values({ userId, title: input.title, body: input.body, status: input.status })
+        .values({
+          userId,
+          title: input.title,
+          body: input.body,
+          content: input.content,
+          status: input.status,
+        })
         .returning()
       return toApi(row)
     }
@@ -122,7 +129,13 @@ export async function createNote(
 
       const [row] = await tx
         .insert(notes)
-        .values({ userId, title: input.title, body: input.body, status: input.status })
+        .values({
+          userId,
+          title: input.title,
+          body: input.body,
+          content: input.content,
+          status: input.status,
+        })
         .returning()
       const note = toApi(row)
       await tx
