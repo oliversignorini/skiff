@@ -183,15 +183,12 @@
             "type": "string"
           },
           "content": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/RichTextDoc"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
@@ -253,15 +250,12 @@
             "default": ""
           },
           "content": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/RichTextDoc"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
@@ -286,15 +280,12 @@
             "maxLength": 10000
           },
           "content": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/RichTextDoc"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },

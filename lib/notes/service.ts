@@ -96,7 +96,7 @@ export async function createNote(
           userId,
           title: input.title,
           body: input.body,
-          content: input.content,
+          content: input.content ?? null,
           status: input.status,
         })
         .returning()
@@ -133,7 +133,7 @@ export async function createNote(
           userId,
           title: input.title,
           body: input.body,
-          content: input.content,
+          content: input.content ?? null,
           status: input.status,
         })
         .returning()

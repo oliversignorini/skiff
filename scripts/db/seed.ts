@@ -36,7 +36,7 @@ async function main() {
       status: 'draft' as const,
     },
   ]
-  for (const fixture of fixtures) await createNote(getDb(), user.id, { ...fixture, content: null })
+  for (const fixture of fixtures) await createNote(getDb(), user.id, fixture)
 
   console.log('seed: demo user created')
   console.log(`seed:   email    ${DEMO_EMAIL}`)

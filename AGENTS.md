@@ -127,9 +127,11 @@ not its content. `lib/tokens/` is the second example.
   field, so older API clients keep working.
 - **Validated** by `richTextDocSchema` (`lib/rich-text/schemas.ts`) on every
   create and update: root `{ type: 'doc' }`, unknown keys rejected, at most
-  100 000 characters of JSON and 32 levels deep, and every `link` mark's
-  `href` is `http(s)://`, `mailto:`, `#anchor` or a `/relative` path (no
-  `javascript:`/`data:`). Node and mark _types_ are not restricted; that is
+  100 000 characters of JSON and 32 levels deep (checked iteratively before
+  zod recurses, so a hostile document is a 422, not a stack overflow), and
+  every `href`/`src` in any node or mark `attrs` is `http(s)://`, `mailto:`,
+  `#anchor` or a same-origin path (`safeNext()`; no `javascript:`, `data:` or
+  `//host`). Node and mark _types_ are not restricted; that is
   the editor's job. Reuse the schema for any other rich text field.
 - **Rendered** by the `@ollie` `rich-text` component, edited with
   `rich-text-editor` (ui-oliversignorini#94). Until those land, the API reads

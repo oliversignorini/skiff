@@ -64,6 +64,9 @@ describe('richTextDocSchema', () => {
       ' JavaScript:alert(1)',
       'data:text/html,x',
       '//evil.test',
+      '/\\evil.test',
+      '/.//evil.test',
+      '/\tx',
     ])
       expect(richTextDocSchema.safeParse(withHref(href)).success, href).toBe(false)
   })
@@ -80,5 +83,24 @@ describe('richTextDocSchema', () => {
     let node: Record<string, unknown> = { type: 'text', text: 'x' }
     for (let i = 0; i < 40; i++) node = { type: 'blockquote', content: [node] }
     expect(richTextDocSchema.safeParse({ type: 'doc', content: [node] }).success).toBe(false)
+  })
+
+  it('rejects unsafe URLs in any node or mark attrs, not only link marks', () => {
+    const image = { type: 'image', attrs: { src: 'javascript:alert(1)' } }
+    expect(richTextDocSchema.safeParse({ type: 'doc', content: [image] }).success).toBe(false)
+    const custom = {
+      type: 'text',
+      text: 'x',
+      marks: [{ type: 'customLink', attrs: { href: 'data:text/html,x' } }],
+    }
+    expect(richTextDocSchema.safeParse({ type: 'doc', content: [custom] }).success).toBe(false)
+  })
+
+  it('refuses hostile deep or wide documents without throwing', () => {
+    let node: Record<string, unknown> = { type: 'text', text: 'x' }
+    for (let i = 0; i < 5000; i++) node = { type: 'b', content: [node] }
+    expect(richTextDocSchema.safeParse({ type: 'doc', content: [node] }).success).toBe(false)
+    const wide = { type: 'doc', content: Array.from({ length: 200_000 }, () => ({ type: 'p' })) }
+    expect(richTextDocSchema.safeParse(wide).success).toBe(false)
   })
 })

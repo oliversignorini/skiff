@@ -11,7 +11,7 @@ import { closeTestDb, makeUser, testDb } from './helpers'
 
 afterAll(closeTestDb)
 
-const draft = (title: string) => ({ title, body: '', content: null, status: 'draft' as const })
+const draft = (title: string) => ({ title, body: '', status: 'draft' as const })
 
 async function expectStatus(promise: Promise<unknown>, status: number) {
   const error = await promise.then(
@@ -97,7 +97,7 @@ describe('idempotent create', () => {
   it('leaves no claim behind when the create fails', async () => {
     const db = testDb()
     const u = await makeUser(db)
-    const bad = { title: '', body: '', content: null, status: 'draft' as const }
+    const bad = { title: '', body: '', status: 'draft' as const }
     await expectStatus(createNote(db, u.id, bad, { idempotencyKey: 'k' }), 422)
     // The failed attempt rolled back its claim, so a corrected retry succeeds.
     const ok = await createNote(db, u.id, draft('fixed'), { idempotencyKey: 'k' })
@@ -128,8 +128,8 @@ describe('cursor pagination', () => {
   it('filters by status', async () => {
     const db = testDb()
     const u = await makeUser(db)
-    await createNote(db, u.id, { title: 'd', body: '', content: null, status: 'draft' })
-    await createNote(db, u.id, { title: 'p', body: '', content: null, status: 'published' })
+    await createNote(db, u.id, { title: 'd', body: '', status: 'draft' })
+    await createNote(db, u.id, { title: 'p', body: '', status: 'published' })
     const page = await listNotes(db, u.id, { limit: 10, status: 'published' })
     expect(page.data.map((n) => n.title)).toEqual(['p'])
   })
