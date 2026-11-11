@@ -1,0 +1,9 @@
+# Checks `slipway verify` runs at a clean HEAD before slipway's merge gate will
+# merge a job's PR. test:db and test:e2e need Docker and a dev server, so they
+# stay out of the gate; run them by hand per AGENTS.md.
+checks:
+  setup: pnpm install --frozen-lockfile
+  test: pnpm test
+  lint: pnpm lint && pnpm api:check && pnpm db:check
+  typecheck: pnpm typecheck
+  build: pnpm build
