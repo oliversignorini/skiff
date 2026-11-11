@@ -119,6 +119,28 @@ not its content. `lib/tokens/` is the second example.
   otherwise SMTP (Mailpit in `docker-compose.yml`). Leave `RESEND_API_KEY`
   unset locally so development never emails for real.
 
+## Rich text
+
+- **Stored** as Tiptap/ProseMirror JSON in a nullable `jsonb` column, never
+  as HTML (`notes.content`; `null` = no rich text). A CHECK only insists it is
+  a JSON object; the rules live in zod. `notes.body` stays the plain-text
+  field, so older API clients keep working.
+- **Validated** by `richTextDocSchema` (`lib/rich-text/schemas.ts`) on every
+  create and update: root `{ type: 'doc' }`, unknown keys rejected, at most
+  100 000 characters of JSON and 32 levels deep (checked iteratively before
+  zod recurses, so a hostile document is a 422, not a stack overflow), and
+  every top-level `href`/`src` in a node or mark `attrs` is `http(s)://`, `mailto:`,
+  `#anchor` or a same-origin path (`safeNext()`; no `javascript:`, `data:` or
+  `//host`). Node and mark _types_ are not restricted; that is
+  the editor's job. Reuse the schema for any other rich text field.
+- **Rendered** by the `@ollie` `rich-text` component, edited with
+  `rich-text-editor` (ui-oliversignorini#94). Until those land, the API reads
+  and writes `content` and the note page only says a rich body exists.
+- **Images:** the editor's `onUploadImage(file) => Promise<string>` must
+  return a URL the app serves. The template ships no file storage, so an app
+  that wants images supplies an upload endpoint and storage (Vercel Blob, S3)
+  and should tighten `richTextDocSchema` to accept only its own image URLs.
+
 ## Commands
 
 | Command                    | What it does                                                                |
@@ -178,7 +200,7 @@ is not scoped by `user_id`, add RLS or pgTAP, or kill processes by image name.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

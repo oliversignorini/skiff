@@ -40,6 +40,13 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
         <CardContent>
           <div className="flex flex-col gap-4">
             <p className="text-sm whitespace-pre-wrap">{note.body}</p>
+            {/* shortcut: placeholder until the @ollie rich-text renderer lands (ui-oliversignorini#94) */}
+            {note.content && (
+              <p className="text-sm text-muted-foreground" data-testid="note-rich-text">
+                This note has a rich text body. It shows here once the rich text renderer is
+                installed.
+              </p>
+            )}
             <form action={setNoteStatusAction} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={note.id} />
               {noteStatusSchema.options
