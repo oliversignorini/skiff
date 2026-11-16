@@ -7,7 +7,7 @@ import { getDb } from '@/lib/db'
 import { createNoteSchema, noteStatusSchema } from '@/lib/notes/schemas'
 import { createNote, updateNote } from '@/lib/notes/service'
 
-export type CreateNoteState = { error?: string } | undefined
+export type CreateNoteState = { error?: string; title?: string } | undefined
 
 export async function createNoteAction(
   _prev: CreateNoteState,
@@ -18,14 +18,22 @@ export async function createNoteAction(
   try {
     content = rawContent ? JSON.parse(String(rawContent)) : undefined
   } catch {
-    return { error: 'The body could not be read. Try again.' }
+    return {
+      error: 'The body could not be read. Try again.',
+      title: String(formData.get('title') ?? ''),
+    }
   }
   const parsed = createNoteSchema.safeParse({
     title: formData.get('title'),
     body: formData.get('body') ?? '',
     content,
   })
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid note.' }
+  if (!parsed.success)
+    return {
+      error: parsed.error.issues[0]?.message ?? 'Invalid note.',
+      // React resets the form after the action; hand the title back so it survives an error.
+      title: String(formData.get('title') ?? ''),
+    }
 
   const user = await getAuthedServerUser()
   await createNote(getDb(), user.id, parsed.data)
