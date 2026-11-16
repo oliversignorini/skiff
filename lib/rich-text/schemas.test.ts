@@ -58,6 +58,20 @@ describe('richTextDocSchema', () => {
       expect(richTextDocSchema.safeParse(withHref(href)).success, href).toBe(true)
   })
 
+  it('accepts every link the @ollie editor lets you enter, with its default attrs', () => {
+    for (const href of ['tel:+441234567', '?tab=2', 'https://a.test']) {
+      const mark = {
+        type: 'link',
+        attrs: { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: null },
+      }
+      const editorDoc = {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [mark] }] }],
+      }
+      expect(richTextDocSchema.safeParse(editorDoc).success, href).toBe(true)
+    }
+  })
+
   it('rejects script and protocol-relative links', () => {
     for (const href of [
       'javascript:alert(1)',
