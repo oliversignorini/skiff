@@ -17,5 +17,13 @@
     "ui": "@/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
+  },
+  "registries": {
+    "@ollie": {
+      "url": "https://ui.oliversignorini.com/r/{name}.json",
+      "headers": {
+        "Authorization": "Bearer ${OLLIE_UI_TOKEN}"
+      }
+    }
   }
 }

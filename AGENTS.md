@@ -130,14 +130,20 @@ not its content. `lib/tokens/` is the second example.
   100 000 characters of JSON and 32 levels deep (checked iteratively before
   zod recurses, so a hostile document is a 422, not a stack overflow), and
   every top-level `href`/`src` in a node or mark `attrs` is `http(s)://`, `mailto:`,
-  `#anchor` or a same-origin path (`safeNext()`; no `javascript:`, `data:` or
+  `tel:`, `#anchor`, `?query` or a same-origin path (`safeNext()`; no `javascript:`, `data:` or
   `//host`). Node and mark _types_ are not restricted; that is
   the editor's job. Reuse the schema for any other rich text field.
-- **Rendered** by the `@ollie` `rich-text` component, edited with
-  `rich-text-editor` (ui-oliversignorini#94). Until those land, the API reads
-  and writes `content` and the note page only says a rich body exists.
-- **Images:** the editor's `onUploadImage(file) => Promise<string>` must
-  return a URL the app serves. The template ships no file storage, so an app
+- **Edited** with `components/ui/rich-text-editor.tsx` and **rendered** (on
+  the server, no editor JS) with `components/ui/rich-text.tsx`, both from the
+  `@ollie` registry (`npx shadcn add @ollie/<name>`, needs `OLLIE_UI_TOKEN`
+  in the env; fix their bugs upstream in ui-oliversignorini, not here). The
+  note form posts the editor's JSON as a hidden `content` field to
+  `createNoteAction`, which validates it with `createNoteSchema` exactly as
+  the API does. The UI writes no `body`; `body` stays for API clients.
+- **Images** are the app's job. The note form passes no `onUploadImage`, so
+  the editor shows no image button. `onUploadImage(file) => Promise<string>`
+  must return a URL the app serves (the schema refuses `blob:`, which the
+  editor would accept). The template ships no file storage, so an app
   that wants images supplies an upload endpoint and storage (Vercel Blob, S3)
   and should tighten `richTextDocSchema` to accept only its own image URLs.
 

@@ -5,6 +5,7 @@ import { setNoteStatusAction } from '@/app/(app)/notes/actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { RichText } from '@/components/ui/rich-text'
 import { ApiError } from '@/lib/api/errors'
 import { getAuthedServerUser } from '@/lib/auth/session'
 import { getDb } from '@/lib/db'
@@ -39,13 +40,11 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-4">
-            <p className="text-sm whitespace-pre-wrap">{note.body}</p>
-            {/* shortcut: placeholder until the @ollie rich-text renderer lands (ui-oliversignorini#94) */}
+            {note.body && <p className="text-sm whitespace-pre-wrap">{note.body}</p>}
             {note.content && (
-              <p className="text-sm text-muted-foreground" data-testid="note-rich-text">
-                This note has a rich text body. It shows here once the rich text renderer is
-                installed.
-              </p>
+              <div data-testid="note-rich-text">
+                <RichText value={note.content} />
+              </div>
             )}
             <form action={setNoteStatusAction} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={note.id} />
