@@ -14,11 +14,12 @@ export const RICH_TEXT_MAX_DEPTH = 32
 
 const URL_ATTRS = ['href', 'src']
 
-/** Web, mail and same-origin targets only: never `javascript:`, `data:` or a
- * host-replacing `//x`, `/\x` or `/.//x` (safeNext already rejects those). */
+/** Web, mail, phone and same-origin targets only (the links the @ollie editor
+ * lets you enter): never `javascript:`, `data:` or a host-replacing `//x`,
+ * `/\x` or `/.//x` (safeNext already rejects those). */
 export function isSafeUrl(url: unknown): boolean {
   if (typeof url !== 'string' || /[\u0000-\u001f]/.test(url)) return false
-  if (/^(https?:\/\/|mailto:)/i.test(url) || url.startsWith('#')) return true
+  if (/^(https?:\/\/|mailto:|tel:|[#?])/i.test(url)) return true
   return safeNext(url, '') !== ''
 }
 
@@ -102,7 +103,7 @@ function guard(
         if (url != null && !isSafeUrl(url)) {
           ctx.addIssue({
             code: 'custom',
-            message: `Unsafe ${key}: use http(s), mailto, #anchor or a same-origin path.`,
+            message: `Unsafe ${key}: use http(s), mailto, tel, #anchor, ?query or a same-origin path.`,
           })
           return
         }

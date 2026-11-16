@@ -11,11 +11,16 @@ test('a note with a heading, a list and a link is written, saved and shown after
 
   const editor = page.getByRole('textbox', { name: 'Body' })
   const toolbar = page.getByRole('toolbar', { name: 'Body formatting' })
+  // A toolbar button hands focus back to the editor a frame later; type only once it has it.
+  const tool = async (name: string) => {
+    await toolbar.getByRole('button', { name }).click()
+    await expect(editor).toBeFocused()
+  }
   await editor.click()
-  await toolbar.getByRole('button', { name: 'Heading 2' }).click()
+  await tool('Heading 2')
   await page.keyboard.type('Plan')
   await page.keyboard.press('Enter')
-  await toolbar.getByRole('button', { name: 'Bulleted list' }).click()
+  await tool('Bulleted list')
   await page.keyboard.type('first')
   await page.keyboard.press('Enter')
   await page.keyboard.type('second')
@@ -26,6 +31,7 @@ test('a note with a heading, a list and a link is written, saved and shown after
   await page.getByRole('button', { name: 'Apply' }).click()
 
   await page.getByRole('button', { name: 'Add note' }).click()
+  await expect(editor).toHaveText('') // a saved note clears the editor
   await page.getByText(title).click()
   await expect(page.getByTestId('note-title')).toHaveText(title)
   await page.reload()

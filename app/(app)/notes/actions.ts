@@ -13,16 +13,25 @@ export async function createNoteAction(
   _prev: CreateNoteState,
   formData: FormData
 ): Promise<CreateNoteState> {
+  const rawContent = formData.get('content')
+  let content: unknown
+  try {
+    content = rawContent ? JSON.parse(String(rawContent)) : undefined
+  } catch {
+    return { error: 'The body could not be read. Try again.' }
+  }
   const parsed = createNoteSchema.safeParse({
     title: formData.get('title'),
     body: formData.get('body') ?? '',
+    content,
   })
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid note.' }
 
   const user = await getAuthedServerUser()
   await createNote(getDb(), user.id, parsed.data)
   revalidatePath('/notes')
-  return undefined
+  // A fresh object each time, so the form can tell a save happened.
+  return {}
 }
 
 export async function setNoteStatusAction(formData: FormData): Promise<void> {
