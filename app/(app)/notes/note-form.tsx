@@ -1,21 +1,25 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ConfirmButton } from '@/components/ui/motion-patterns'
 import { RichTextEditor, type RichTextDoc } from '@/components/ui/rich-text-editor'
 import { createNoteAction } from '@/app/(app)/notes/actions'
 
 export function NoteForm() {
   const [state, action, pending] = useActionState(createNoteAction, undefined)
   const [content, setContent] = useState<RichTextDoc | null>(null)
+  const [savedCount, setSavedCount] = useState(0)
 
   // A saved note clears the editor; the form resets its plain inputs itself.
   const [seenState, setSeenState] = useState(state)
   if (state !== seenState) {
     setSeenState(state)
-    if (state && !state.error) setContent(null)
+    if (state && !state.error) {
+      setContent(null)
+      setSavedCount((n) => n + 1)
+    }
   }
 
   return (
@@ -45,9 +49,10 @@ export function NoteForm() {
           {state.error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      {/* Pulses once per saved note; under reduced motion the note landing in the list is the confirmation. */}
+      <ConfirmButton type="submit" disabled={pending} confirmedAt={savedCount}>
         {pending ? 'Adding…' : 'Add note'}
-      </Button>
+      </ConfirmButton>
     </form>
   )
 }
