@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { NOTE_STATUSES } from '@/lib/db/schema'
 import { registry } from '@/lib/openapi/registry'
+import { richTextDocSchema } from '@/lib/rich-text/schemas'
+
+// A union, not .nullable(): zod-to-openapi renders a nullable $ref as an
+// allOf that null can never satisfy.
+const nullableRichText = z.union([richTextDocSchema, z.null()])
 
 export const noteStatusSchema = registry.register('NoteStatus', z.enum(NOTE_STATUSES))
 
@@ -11,6 +16,7 @@ export const noteSchema = registry.register(
     user_id: z.string(),
     title: z.string().min(1).max(200),
     body: z.string(),
+    content: nullableRichText,
     status: noteStatusSchema,
     created_at: z.iso.datetime(),
     updated_at: z.iso.datetime(),
@@ -30,6 +36,7 @@ export const createNoteSchema = registry.register(
   z.object({
     title: z.string().min(1).max(200),
     body: z.string().max(10_000).default(''),
+    content: nullableRichText.optional(),
     status: noteStatusSchema.default('draft'),
   })
 )
@@ -40,6 +47,7 @@ export const updateNoteSchema = registry.register(
     .object({
       title: z.string().min(1).max(200),
       body: z.string().max(10_000),
+      content: nullableRichText,
       status: noteStatusSchema,
     })
     .partial()

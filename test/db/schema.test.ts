@@ -62,6 +62,20 @@ describe('constraints', () => {
     ).toBe('23514')
   })
 
+  it('stores rich text content as a jsonb object, and rejects a non-object', async () => {
+    const db = testDb()
+    const u = await makeUser(db)
+    const content = { type: 'doc' as const, content: [{ type: 'paragraph' }] }
+    const [row] = await db.insert(notes).values({ userId: u.id, title: 't', content }).returning()
+    expect(row.content).toEqual(content)
+    const code = await rejectedWith(
+      db.execute(
+        sql`insert into notes (user_id, title, content) values (${u.id}, 't', '"text"'::jsonb)`
+      )
+    )
+    expect(code).toBe('23514')
+  })
+
   it('rejects a note for a user that does not exist', async () => {
     const code = await rejectedWith(
       testDb().insert(notes).values({ userId: 'no-such-user', title: 't' })

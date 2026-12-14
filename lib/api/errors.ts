@@ -63,7 +63,12 @@ export function mapDbError(error: DbLikeError): ApiError {
 export function handleApiError(error: unknown) {
   if (error instanceof ApiError) return error.toResponse()
   if (error instanceof ZodError) {
-    const issue = error.issues[0]
+    let issue: (typeof error.issues)[number] | undefined = error.issues[0]
+    // A union hides each branch's message behind "Invalid input"; report the first branch's.
+    while (issue?.code === 'invalid_union' && issue.errors[0]?.[0]) {
+      const inner: (typeof error.issues)[number] = issue.errors[0][0]
+      issue = { ...inner, path: [...issue.path, ...inner.path] }
+    }
     return new ApiError(
       422,
       'validation_error',

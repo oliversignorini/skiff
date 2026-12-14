@@ -5,12 +5,14 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { RichTextDoc } from '@/lib/rich-text/schemas'
 
 // Millisecond precision on purpose: JS Dates are ms, and keyset cursors
 // round-trip created_at through a Date. Microsecond columns would make the
@@ -103,6 +105,8 @@ export const notes = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     body: text('body').notNull().default(''),
+    /** Rich text as Tiptap JSON (lib/rich-text/schemas.ts validates it); null = none. */
+    content: jsonb('content').$type<RichTextDoc>(),
     status: text('status').notNull().default('draft'),
     createdAt: ts('created_at').notNull().defaultNow(),
     updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -110,6 +114,7 @@ export const notes = pgTable(
   (t) => [
     index('notes_user_created_idx').on(t.userId, t.createdAt.desc(), t.id.desc()),
     check('notes_title_len', sql`char_length(${t.title}) between 1 and 200`),
+    check('notes_content_object', sql`jsonb_typeof(${t.content}) = 'object'`),
     check('notes_status_valid', sql`${t.status} in ('draft', 'published', 'archived')`),
   ]
 )

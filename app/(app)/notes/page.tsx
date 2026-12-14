@@ -39,9 +39,11 @@ export default async function NotesPage({
                     <Badge variant="secondary">{note.status}</Badge>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{note.body}</p>
-                </CardContent>
+                {note.body ? (
+                  <CardContent>
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{note.body}</p>
+                  </CardContent>
+                ) : null}
               </Card>
             </Link>
           ))
