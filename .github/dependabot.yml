@@ -3,11 +3,13 @@ version: 2
 updates:
   - package-ecosystem: npm # also pnpm (reads pnpm-lock.yaml)
     directory: /
+    target-branch: beta # work lands on beta; the default branch only takes releases
     schedule: { interval: weekly }
     groups:
       minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
+    target-branch: beta # work lands on beta; the default branch only takes releases
     schedule: { interval: weekly }
     groups:
       minor-and-patch: { update-types: [minor, patch] }
